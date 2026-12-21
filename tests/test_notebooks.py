@@ -11,6 +11,10 @@
   JupyterLab opens reliably.
 - Every code cell in a lab notebook follows a Markdown cell that says what the
   student should do with it.
+- Cells that explain a concept keep their ids, because other notebooks link to
+  them.
+- Numbers and data excerpts stated in the text of a notebook match the data
+  and what the code computes.
 """
 
 import functools
@@ -28,6 +32,42 @@ ROOT = Path(__file__).resolve().parents[1]
 LABS = ROOT / "labs"
 CELL_ID = "cell-id="
 ACTIVITY_LABELS = ("**Uruchom**", "**Wykonaj samodzielnie**")
+
+# Cells with the explanation of a concept. Links from other notebooks point to
+# these ids, so an id may change only together with every link to it.
+CANONICAL_CELLS = {
+    "labs/lab00/lab00.ipynb": [
+        "title",
+        "activity-labels",
+        "notebook-cells",
+        "run-cell",
+        "environment-check-intro",
+        "kernel-definition",
+        "variable-definition",
+        "execution-order",
+        "edit-cell",
+        "kernel-restart",
+        "error-message",
+        "save-notebook",
+        "file-location",
+        "notebook-links",
+    ],
+    "labs/lab01/lab01.ipynb": [
+        "stroop-task",
+        "condition-definition",
+        "data-description",
+        "csv-definition",
+        "function-call",
+        "dataframe-definition",
+        "column-selection",
+        "mean-definition",
+        "method-definition",
+        "scatter-plot",
+        "observation-vs-conclusion",
+        "operationalization",
+        "cannot-conclude",
+    ],
+}
 
 MARKDOWN_LINK = re.compile(r"\]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)")
 HREF = re.compile(r"href=\"([^\"]+)\"")
@@ -166,3 +206,66 @@ def test_lab_code_cells_follow_an_activity_label(path):
         ):
             unlabelled.append(cell.id)
     assert unlabelled == []
+
+
+@pytest.mark.parametrize("notebook", sorted(CANONICAL_CELLS))
+def test_canonical_cells_keep_their_ids(notebook):
+    ids = {cell.id for cell in read(ROOT / notebook).cells}
+    assert [cell_id for cell_id in CANONICAL_CELLS[notebook] if cell_id not in ids] == []
+
+
+def cell_by_id(notebook, cell_id):
+    return next(cell for cell in notebook.cells if cell.id == cell_id)
+
+
+def printed_text(notebook, cell_id):
+    return "".join(output.get("text", "") for output in cell_by_id(notebook, cell_id).outputs)
+
+
+def polish(number, decimals=1):
+    return f"{number:.{decimals}f}".replace(".", ",")
+
+
+def test_lab01_text_matches_the_data_and_computed_results():
+    import pandas as pd
+
+    data = LABS / "lab01" / "data" / "stroop.csv"
+    table = pd.read_csv(data)
+    notebook = executed(LABS / "lab01" / "lab01.ipynb")
+
+    means = {
+        "congruent-mean": table["Congruent"].mean(),
+        "incongruent-mean": table["Incongruent"].mean(),
+        "mean-difference": table["Incongruent"].mean() - table["Congruent"].mean(),
+    }
+    for cell_id, value in means.items():
+        assert round(float(printed_text(notebook, cell_id)), 9) == round(value, 9), cell_id
+    stated = [f"{polish(value)} s" for value in means.values()]
+    assert stated == ["15,1 s", "23,0 s", "7,9 s"]
+    for cell_id in ["means-interpretation", "summary"]:
+        text = cell_by_id(notebook, cell_id).source
+        assert all(value in text for value in stated), cell_id
+
+    above = int((table["Incongruent"] > table["Congruent"]).sum())
+    below = int((table["Incongruent"] < table["Congruent"]).sum())
+    assert above + below == len(table)
+    interpretation = cell_by_id(notebook, "scatter-interpretation").source
+    assert f"{above} ze {len(table)}" in interpretation
+    assert f"{below} punkty" in interpretation
+    assert f"{above} ze {len(table)}" in cell_by_id(notebook, "summary").source
+
+    description = cell_by_id(notebook, "data-description").source
+    assert f"Tabela ma {len(table)} wierszy" in description
+    assert f"od {table['PPNR'].min()} do {table['PPNR'].max()}" in description
+    for column in ["Congruent", "Incongruent"]:
+        lowest, highest = polish(table[column].min()), polish(table[column].max())
+        assert f"od ok. {lowest} do ok. {highest}" in description, column
+    years = " albo ".join(str(year) for year in sorted(table["Year"].unique()))
+    assert years in description
+    assert table.notna().all().all(), "the text says the table has no empty fields"
+
+    excerpt = cell_by_id(notebook, "csv-definition").source.split("```text\n")[1].split("```")[0]
+    assert excerpt.splitlines() == data.read_text(encoding="utf-8").splitlines()[:3]
+
+    plot = cell_by_id(notebook, "scatter-plot-code")
+    assert any("image/png" in output.get("data", {}) for output in plot.outputs)
