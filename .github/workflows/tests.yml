@@ -13,6 +13,10 @@ jobs:
     name: Smoke tests (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    env:
+      # Use the Python that uv downloads on a computer without Python,
+      # not the one preinstalled on the runner image.
+      UV_MANAGED_PYTHON: "1"
     strategy:
       # Finish both platforms even if one fails, so each result is visible.
       fail-fast: false
