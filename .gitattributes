@@ -1,0 +1,4 @@
+# Store text files with LF line endings and check them out with LF on every
+# operating system, so notebooks, scripts and the lockfile look the same on
+# Windows, Linux and macOS.
+* text=auto eol=lf
