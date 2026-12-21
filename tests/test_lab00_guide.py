@@ -3,9 +3,13 @@
 The guide quotes lines that students should look for in the terminal. These
 tests run the same tools and check that they still print those lines, so an
 update of uv or JupyterLab that changes them shows up as a failing test. They
-also check the links inside the guide.
+also check the links inside the guide, and that JupyterLab and its kernel are
+reachable only from this computer, as the guide says when it explains the
+encryption warning.
 """
 
+import ipaddress
+import json
 import os
 import queue
 import re
@@ -15,8 +19,10 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
+import psutil
 import pytest
 
 GUIDE = Path(__file__).resolve().parents[1] / "labs" / "lab00" / "README.md"
@@ -24,6 +30,7 @@ GUIDE = Path(__file__).resolve().parents[1] / "labs" / "lab00" / "README.md"
 URL_HEADER = "Or copy and paste one of these URLs:"
 PORT_IN_USE = "The port {} is already in use, trying another port."
 NO_PROJECT = "error: No `pyproject.toml` found in current directory or any parent directory"
+KERNEL_WARNING = "Kernel is running over TCP without encryption."
 
 
 def guide_text():
@@ -138,3 +145,85 @@ def test_jupyterlab_prints_the_lines_quoted_in_the_guide(tmp_path):
     match = re.fullmatch(r"http://localhost:(\d+)/lab\?token=\w+", url)
     assert match, url
     assert int(match.group(1)) != port
+
+
+def listening_addresses(process):
+    return {
+        connection.laddr.ip
+        for connection in process.net_connections(kind="inet")
+        if connection.status == psutil.CONN_LISTEN
+    }
+
+
+def test_jupyterlab_and_kernel_listen_only_on_this_computer(tmp_path):
+    assert KERNEL_WARNING in guide_text()
+    token = "lab00-guide-test"
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    env = dict(os.environ, PYTHONUTF8="1", JUPYTER_RUNTIME_DIR=str(tmp_path / "runtime"))
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "jupyter",
+            "lab",
+            "--no-browser",
+            f"--port={port}",
+            f"--ServerApp.token={token}",
+            f"--ServerApp.root_dir={tmp_path}",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=env,
+    )
+    base = f"http://127.0.0.1:{port}/api"
+    headers = {"Authorization": f"token {token}", "Content-Type": "application/json"}
+    kernel_id = None
+    try:
+        deadline = time.monotonic() + 120
+        while True:
+            try:
+                status = urllib.request.Request(f"{base}/status", headers=headers)
+                urllib.request.urlopen(status, timeout=5).close()
+                break
+            except OSError:
+                assert time.monotonic() < deadline, "JupyterLab did not start"
+                time.sleep(0.5)
+        request = urllib.request.Request(
+            f"{base}/kernels", data=b'{"name": "python3"}', headers=headers, method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=120) as response:
+            kernel_id = json.load(response)["id"]
+
+        kernels = []
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            kernels = [
+                child
+                for child in psutil.Process(server.pid).children(recursive=True)
+                if listening_addresses(child)
+            ]
+            if kernels:
+                break
+            time.sleep(0.5)
+        assert kernels, "the kernel did not start listening"
+
+        addresses = listening_addresses(psutil.Process(server.pid))
+        for kernel in kernels:
+            addresses |= listening_addresses(kernel)
+        assert addresses
+        assert all(ipaddress.ip_address(address).is_loopback for address in addresses), addresses
+
+        connection_files = list((tmp_path / "runtime").glob("kernel-*.json"))
+        assert connection_files
+        for connection_file in connection_files:
+            connection = json.loads(connection_file.read_text(encoding="utf-8"))
+            assert ipaddress.ip_address(connection["ip"]).is_loopback, connection["ip"]
+    finally:
+        if kernel_id:
+            stop = urllib.request.Request(f"{base}/kernels/{kernel_id}", headers=headers, method="DELETE")
+            urllib.request.urlopen(stop, timeout=60).close()
+        server.terminate()
+        server.wait(timeout=60)
+
