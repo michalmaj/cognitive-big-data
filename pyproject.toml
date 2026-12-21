@@ -17,3 +17,12 @@ dependencies = [
 package = false
 # `uv sync` installs only the student environment; other groups are opt-in.
 default-groups = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest]
+testpaths = ["tests"]
+strict = true
