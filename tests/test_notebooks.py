@@ -269,3 +269,72 @@ def test_lab01_text_matches_the_data_and_computed_results():
 
     plot = cell_by_id(notebook, "scatter-plot-code")
     assert any("image/png" in output.get("data", {}) for output in plot.outputs)
+
+
+def lab01_checks():
+    """The check cells of Lab01 and the keyword arguments of their check_number call."""
+    import ast
+
+    checks = {}
+    for cell in read(LABS / "lab01" / "lab01.ipynb").cells:
+        if cell.cell_type == "code" and cell.source.startswith("check_number("):
+            call = ast.parse(cell.source).body[0].value
+            checks[cell.id] = {
+                keyword.arg: (keyword.value.id if isinstance(keyword.value, ast.Name) else ast.literal_eval(keyword.value))
+                for keyword in call.keywords
+            }
+    return checks
+
+
+def test_lab01_checks_report_unsolved_tasks_in_a_fresh_kernel():
+    notebook = executed(LABS / "lab01" / "lab01.ipynb")
+    checks = lab01_checks()
+    assert [arguments["task"] for arguments in checks.values()] == ["B1", "B2"]
+    for cell_id, arguments in checks.items():
+        task_cell = cell_by_id(notebook, arguments["value"].replace("_", "-"))
+        assert task_cell.source == f"{arguments['value']} = None"
+        expected = f"Zadanie {arguments['task']}: jeszcze nierozwiązane."
+        assert printed_text(notebook, cell_id).startswith(expected), cell_id
+
+
+def test_lab01_expected_results_follow_from_the_tasks():
+    import pandas as pd
+
+    checks = {arguments["task"]: arguments for arguments in lab01_checks().values()}
+    assert checks["B1"]["expected"] == (18 + 22 + 29) / 3
+    table = pd.read_csv(LABS / "lab01" / "data" / "stroop.csv")
+    person_1 = table[table["PPNR"] == 1].iloc[0]
+    assert abs(checks["B2"]["expected"] - (person_1["Incongruent"] - person_1["Congruent"])) < 1e-9
+    for arguments in checks.values():
+        assert 0 < arguments["tolerance"] <= 0.01
+        assert arguments["hint"]
+
+
+def check_number_from_lab01():
+    source = cell_by_id(read(LABS / "lab01" / "lab01.ipynb"), "check-function").source
+    namespace = {}
+    exec(source, namespace)
+    return namespace["check_number"]
+
+
+def test_lab01_check_number_messages(capsys):
+    import numpy as np
+    import pandas as pd
+
+    check_number = check_number_from_lab01()
+
+    def message(value, expected=23.0, tolerance=0.01):
+        check_number(task="B1", value=value, expected=expected, tolerance=tolerance, hint="Podpowiedź.")
+        return capsys.readouterr().out
+
+    assert message(None) == (
+        "Zadanie B1: jeszcze nierozwiązane. Zastąp None obliczeniem i uruchom komórkę zadania.\n"
+    )
+    for correct in [(18 + 22 + 29) / 3, 23, 23.004, np.float64(23.0), np.int64(23)]:
+        assert message(correct) == "Zadanie B1: wynik poprawny.\n", correct
+    assert message(22.0) == "Zadanie B1: wynik niepoprawny (otrzymano 22). Podpowiedź.\n"
+    assert message(-0.103, expected=0.103, tolerance=0.001).startswith("Zadanie B1: wynik niepoprawny")
+    assert message(0.1, expected=0.103, tolerance=0.001).startswith("Zadanie B1: wynik niepoprawny")
+    assert message(21.974 - 21.871, expected=0.103, tolerance=0.001) == "Zadanie B1: wynik poprawny.\n"
+    for not_a_number in ["23", True, pd.Series([23.0]), [23.0]]:
+        assert message(not_a_number).startswith("Zadanie B1: wynik nie jest liczbą."), not_a_number
