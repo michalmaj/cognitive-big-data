@@ -185,6 +185,8 @@ uv run --locked jupyter lab
 
 Po kilku sekundach przeglądarka otworzy kartę z JupyterLab. W terminalu pojawi się dużo komunikatów: to normalne.
 
+Przy otwieraniu notebooka w terminalu pojawia się m.in. ostrzeżenie `[IPKernelApp] WARNING | Kernel is running over TCP without encryption.` Dotyczy ono połączenia między JupyterLab a Pythonem wewnątrz tego samego komputera (adres `127.0.0.1`). Przy pracy na własnym koncie można je pominąć.
+
 - **Nie zamykaj okna terminala**, dopóki pracujesz. Zamknięcie terminala wyłącza JupyterLab.
 - Jeśli przeglądarka nie otworzyła się sama, odszukaj w terminalu wiersz `Or copy and paste one of these URLs:`. W wierszu pod nim jest adres zaczynający się od `http://localhost:8888/lab?token=` (numer `8888` może być inny). Przytrzymaj Ctrl i kliknij adres albo skopiuj go (punkt 3) i wklej w pasku adresu przeglądarki.
 - Przy pierwszym uruchomieniu JupyterLab może zapytać, czy pokazywać wiadomości projektu Jupyter (*Would you like to get notified about official Jupyter news?*). Odpowiedź nie ma znaczenia dla zajęć.
