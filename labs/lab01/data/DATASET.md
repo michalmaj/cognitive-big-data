@@ -32,16 +32,16 @@ Licencja MIT, Copyright (c) 2018 Daniel Lakens. Pełny tekst jest w pliku [`LICE
 
 ## Kolumny
 
-Każdy wiersz to jedna osoba badana. W pliku jest 131 wierszy z danymi i wiersz nagłówka.
+Każdy wiersz to jedna osoba badana: jej numer, oba czasy i rok badania. W pliku jest 131 wierszy z danymi (osoby od 1 do 131, w kolejności numerów) i pierwszy wiersz z nazwami kolumn (nagłówek). Nazwy kolumn są takie jak w oryginale.
 
-| Kolumna | Znaczenie | Jednostka |
-|---|---|---|
-| `PPNR` | numer osoby badanej (skrót z języka niderlandzkiego: *proefpersoonnummer*) | — |
-| `Congruent` | łączny czas nazwania kolorów wszystkich słów w bloku zgodnym | sekundy |
-| `Incongruent` | łączny czas nazwania kolorów wszystkich słów w bloku niezgodnym | sekundy |
-| `Year` | rok zebrania danych | rok |
+| Kolumna | Znaczenie | Jednostka | Wartości w pliku |
+|---|---|---|---|
+| `PPNR` | numer osoby badanej (skrót z języka niderlandzkiego: *proefpersoonnummer*). To identyfikator, a nie wielkość: średnia czy różnica numerów nic nie znaczy. | — | liczby całkowite od 1 do 131, każda jeden raz |
+| `Congruent` | łączny czas nazwania kolorów wszystkich słów w bloku zgodnym | sekundy | od 6,636 do 31,669 |
+| `Incongruent` | łączny czas nazwania kolorów wszystkich słów w bloku niezgodnym | sekundy | od 10,396 do 35,135 |
+| `Year` | rok zebrania danych | rok | 2013 (83 osoby) albo 2014 (48 osób) |
 
-W danych nie ma brakujących wartości.
+W danych nie ma brakujących wartości ani wartości specjalnych, np. kodów `-1` czy `999` oznaczających brak pomiaru. W pliku część dziesiętną liczby oddziela kropka (`21.3`), tak jak w Pythonie; w tym opisie — przecinek, jak w języku polskim. Czasy zapisano z różną dokładnością: od 0 do 3 miejsc po przecinku.
 
 ## Przygotowanie
 
@@ -51,6 +51,7 @@ Plik `stroop.csv` powstał z `raw/stroop.csv` skryptem [`scripts/prepare_lab01_s
 
 - Czas mierzyła strona z zadaniem: od wczytania strony z listą słów do kliknięcia przycisku *Finish*. Pomiar obejmuje więc także czas potrzebny na kliknięcie. Uczestnicy sami przepisali wyświetlony wynik, więc mogli się pomylić. Ten opis pochodzi z obecnej wersji strony (sprawdzono 21 grudnia 2026 r.). Nie wiadomo, czy w latach 2013–2014 strona działała tak samo.
 - Każda liczba to łączny czas całego bloku, a nie czasy reakcji na pojedyncze słowa.
+- Obecna wersja strony podaje wynik z dokładnością do 3 miejsc po przecinku, a część czasów w pliku ma ich mniej. Możliwe, że część osób zaokrągliła wynik przy przepisywaniu.
 - Nie wiadomo, ile słów było w bloku ani w jakiej kolejności uczestnicy wykonywali bloki.
 - Brak informacji o błędach w nazywaniu kolorów, wieku, języku ojczystym i innych cechach uczestników.
 - Uczestnikami byli studenci jednego kursu, którzy akurat wzięli udział w zajęciach (tzw. próba wygodna). Wyników nie można bez zastrzeżeń uogólniać na inne grupy.

@@ -15,7 +15,9 @@ each entry describes one data file:
 - source: where the original data comes from (URL or DOI);
 - prepared_from, prepared_by: for a file made from another data file, that
   file and the script that makes it; otherwise null. A preparation script
-  accepts --output PATH and writes the same bytes on every run.
+  accepts --raw PATH (the file it reads) and --output PATH (the file it
+  writes), and writes the same bytes on every run and every operating system,
+  also when the file it reads has Windows line endings (CRLF).
 
 Files stored in the repository stay small: at most 1 MB each and 10 MB in
 total, so the repository and its history stay light.
@@ -114,19 +116,34 @@ def test_lab_data_folder_has_notes_and_licence(lab):
     assert (folder / "LICENSE").is_file()
 
 
-@pytest.mark.parametrize(
-    "entry",
-    [entry for entry in in_repository() if entry["prepared_by"]],
-    ids=lambda entry: entry["path"],
-)
-def test_prepared_file_is_reproducible(entry, tmp_path):
-    output = tmp_path / Path(entry["path"]).name
+def prepared_entries():
+    return [entry for entry in in_repository() if entry["prepared_by"]]
+
+
+def prepare(entry, raw, output):
     subprocess.run(
-        [sys.executable, str(ROOT / entry["prepared_by"]), "--output", str(output)],
+        [sys.executable, str(ROOT / entry["prepared_by"]), "--raw", str(raw), "--output", str(output)],
         check=True,
         capture_output=True,
         timeout=300,
     )
+
+
+@pytest.mark.parametrize("entry", prepared_entries(), ids=lambda entry: entry["path"])
+def test_prepared_file_is_reproducible(entry, tmp_path):
+    output = tmp_path / Path(entry["path"]).name
+    prepare(entry, ROOT / entry["prepared_from"], output)
+    assert output.read_bytes() == (ROOT / entry["path"]).read_bytes()
+
+
+@pytest.mark.parametrize("entry", prepared_entries(), ids=lambda entry: entry["path"])
+def test_prepared_file_does_not_depend_on_line_endings(entry, tmp_path):
+    raw = (ROOT / entry["prepared_from"]).read_bytes()
+    assert b"\r" not in raw, "store data files with LF line endings"
+    windows_raw = tmp_path / "raw-crlf"
+    windows_raw.write_bytes(raw.replace(b"\n", b"\r\n"))
+    output = tmp_path / Path(entry["path"]).name
+    prepare(entry, windows_raw, output)
     assert output.read_bytes() == (ROOT / entry["path"]).read_bytes()
 
 
@@ -141,3 +158,17 @@ def test_lab01_stroop_table():
     assert (table[["Congruent", "Incongruent"]] > 0).all().all()
     original = pd.read_csv(data / "raw" / "stroop.csv", sep=" ")
     pd.testing.assert_frame_equal(table, original)
+
+
+def test_lab01_notes_match_the_data():
+    data = ROOT / "labs" / "lab01" / "data"
+    table = pd.read_csv(data / "stroop.csv", dtype=str)
+    notes = (data / "DATASET.md").read_text(encoding="utf-8")
+    for column in ["Congruent", "Incongruent"]:
+        lowest = min(table[column], key=float).replace(".", ",")
+        highest = max(table[column], key=float).replace(".", ",")
+        assert f"od {lowest} do {highest}" in notes, column
+    years = table["Year"].value_counts()
+    assert f"2013 ({years['2013']} osoby) albo 2014 ({years['2014']} osób)" in notes
+    decimals = {len(value.partition(".")[2]) for column in ["Congruent", "Incongruent"] for value in table[column]}
+    assert f"od {min(decimals)} do {max(decimals)} miejsc po przecinku" in notes
