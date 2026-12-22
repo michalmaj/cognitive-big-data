@@ -21,7 +21,7 @@ Co trzeba zrobić, opisują numerowane kroki i pogrubione polecenia, np. **Zains
 7. [Uruchomienie JupyterLab](#7-uruchomienie-jupyterlab)
 8. [Zakończenie pracy](#8-zakończenie-pracy)
 9. [Ponowne uruchomienie na kolejnych zajęciach](#9-ponowne-uruchomienie-na-kolejnych-zajęciach)
-10. [Gdzie jest Twoja praca](#10-gdzie-jest-twoja-praca)
+10. [Gdzie jest zapisana praca](#10-gdzie-jest-zapisana-praca)
 11. [Typowe problemy](#typowe-problemy)
 12. [Założenia, których jeszcze nie sprawdzono na komputerach pracowni](#założenia-których-jeszcze-nie-sprawdzono-na-komputerach-pracowni)
 
@@ -57,7 +57,7 @@ System pozwala otworzyć archiwum ZIP jak zwykły katalog, ale **nie wolno w nim
 
 ## 3. Terminal
 
-**Terminal** to okno, w którym wydaje się komputerowi polecenia, wpisując je z klawiatury. Polecenie wpisuje się w ostatnim wierszu i zatwierdza klawiszem **Enter**. Komputer wypisuje wynik pod spodem, a potem pokazuje **znak zachęty** (ang. *prompt*). To początek wiersza, który pokazuje bieżący katalog i informuje, że można wpisać kolejne polecenie.
+**Terminal** to okno, w którym wydaje się komputerowi polecenia, wpisując je z klawiatury. Polecenie wpisuje się w ostatnim wierszu i zatwierdza klawiszem **Enter**. Komputer wypisuje wynik pod spodem, a potem pokazuje **znak zachęty** (ang. *prompt*): początek nowego wiersza, który pokazuje bieżący katalog i informuje, że można wpisać kolejne polecenie.
 
 Polecenia z tej instrukcji są w szarych ramkach. Najbezpieczniej je kopiować: zaznacz tekst w ramce i skopiuj go (na stronie GitHub ramka ma w prawym górnym rogu przycisk kopiowania), a potem wklej w terminalu i naciśnij Enter. Wklejanie w terminalu: **Windows** — prawy przycisk myszy albo Ctrl+V; **Linux** — Ctrl+Shift+V.
 
@@ -83,7 +83,7 @@ Znak zachęty w Linuksie wygląda podobnie do `s123456@komputer:~/cognitive-big-
 
 ## 4. Sprawdzenie, w którym katalogu jesteśmy
 
-Terminal zawsze „jest” w jakimś katalogu, czyli w **bieżącym katalogu**. Polecenia kursu działają tylko w katalogu kursu, więc najpierw trzeba to sprawdzić. Trzy poniższe polecenia działają tak samo w PowerShell i w Linuksie. W PowerShell są to krótsze nazwy poleceń `Get-Location`, `Get-ChildItem` i `Set-Location`.
+Terminal zawsze „jest” w jakimś katalogu, czyli w **bieżącym katalogu**. Polecenia kursu działają tylko w katalogu kursu, więc najpierw trzeba to sprawdzić. Trzy poniższe polecenia działają tak samo w PowerShell i w Linuksie. W PowerShell są to skrócone nazwy poleceń `Get-Location`, `Get-ChildItem` i `Set-Location`.
 
 **Jaki jest bieżący katalog?** Polecenie `pwd` (ang. *print working directory*) wypisuje jego pełną ścieżkę:
 
@@ -133,7 +133,7 @@ uv --version
 - Jeśli pojawi się wiersz zaczynający się od `uv` i numeru wersji (np. `uv 0.11.21`), uv jest zainstalowany. Przejdź do punktu 6.
 - Jeśli pojawi się błąd, że polecenie `uv` nie zostało rozpoznane lub nie zostało znalezione (np. `uv: command not found`; komunikat może być po polsku), zainstaluj uv.
 
-**Zainstaluj uv.** Skopiuj polecenie dla swojego systemu, wklej je w terminalu i naciśnij Enter. Polecenia pochodzą z oficjalnej dokumentacji uv (<https://docs.astral.sh/uv/getting-started/installation/>). Instalator umieszcza uv w katalogu Twojego konta, więc nie potrzebuje uprawnień administratora.
+**Zainstaluj uv.** Skopiuj polecenie dla swojego systemu, wklej je w terminalu i naciśnij Enter. Polecenia pochodzą z oficjalnej dokumentacji uv (<https://docs.astral.sh/uv/getting-started/installation/>). Instalator umieszcza uv w katalogu konta użytkownika, więc nie potrzebuje uprawnień administratora.
 
 **Windows** (w PowerShell):
 
@@ -153,7 +153,7 @@ Jeśli pojawi się błąd, że polecenie `curl` nie zostało znalezione, użyj w
 wget -qO- https://astral.sh/uv/install.sh | sh
 ```
 
-**Co się dzieje.** Każde z tych poleceń pobiera z oficjalnej strony uv (`astral.sh`) skrypt instalacyjny, czyli krótki program, i od razu go uruchamia. Skrypt kopiuje uv do katalogu Twojego konta. Składni tych poleceń nie trzeba znać. Polecenie uruchamia program pobrany z internetu, dlatego kopiuj je tylko z tej instrukcji albo z dokumentacji uv. Na Windows fragment `-ExecutionPolicy ByPass` zmienia zasady uruchamiania skryptów tylko dla tego jednego polecenia, tak aby można było uruchomić skrypt instalacyjny.
+**Co się dzieje.** Każde z tych poleceń pobiera z oficjalnej strony uv (`astral.sh`) skrypt instalacyjny, czyli krótki program, i od razu go uruchamia. Skrypt kopiuje uv do katalogu konta użytkownika. Składni tych poleceń nie trzeba znać. Polecenie uruchamia program pobrany z internetu, dlatego kopiuj je tylko z tej instrukcji albo z dokumentacji uv. W systemie Windows fragment `-ExecutionPolicy ByPass` zmienia zasady uruchamiania skryptów tylko dla tego jednego polecenia, tak aby można było uruchomić skrypt instalacyjny.
 
 **Po instalacji zamknij terminal i otwórz go ponownie w katalogu kursu** (punkt 3). Potem ponownie sprawdź `uv --version`.
 
@@ -167,17 +167,17 @@ W katalogu kursu (sprawdź poleceniem `ls`) wpisz:
 uv sync --locked
 ```
 
-Za pierwszym razem pobieranych jest ok. 170 MB (Windows) lub 230 MB (Linux), razem z Pythonem. Trwa to od kilkudziesięciu sekund do kilku minut, zależnie od łącza. Terminal wypisuje w tym czasie kolejne komunikaty, np. listę instalowanych pakietów zaczynających się od `+`. Na końcu pojawia się wiersz podobny do `Installed … packages in …` (liczba pakietów i czas mogą się różnić) i znak zachęty.
+Za pierwszym razem pobieranych jest ok. 170 MB (Windows) lub 230 MB (Linux), razem z Pythonem. Trwa to od kilkudziesięciu sekund do kilku minut, zależnie od łącza. Terminal wypisuje w tym czasie kolejne komunikaty, np. listę instalowanych pakietów, w której każdy wiersz zaczyna się od `+`. Na końcu pojawia się wiersz podobny do `Installed … packages in …` (liczba pakietów i czas mogą się różnić) i znak zachęty.
 
 **Co się dzieje.**
-- `uv sync` czyta pliki `pyproject.toml` i `uv.lock` i przygotowuje środowisko: pobiera pakiety (i w razie potrzeby Pythona), a potem instaluje je w katalogu `.venv` wewnątrz katalogu kursu. Jeśli `.venv` już istnieje, uv doinstalowuje albo usuwa pakiety tak, aby środowisko zgadzało się z plikiem `uv.lock`.
+- `uv sync` odczytuje pliki `pyproject.toml` oraz `uv.lock` i przygotowuje środowisko: pobiera pakiety (i w razie potrzeby Pythona), a potem instaluje je w katalogu `.venv` wewnątrz katalogu kursu. Jeśli `.venv` już istnieje, uv doinstalowuje albo usuwa pakiety tak, aby środowisko zgadzało się z plikiem `uv.lock`.
 - `--locked` pilnuje, żeby plik `uv.lock` się nie zmienił. W tym pliku zapisano dokładne wersje pakietów kursu i uv instaluje właśnie te wersje. Jeśli `uv.lock` nie pasuje do `pyproject.toml`, uv zgłosi błąd, zamiast zaktualizować `uv.lock`. `--locked` nie blokuje zmian w samym środowisku: `uv sync` nadal instaluje pakiety w `.venv`.
 
 Środowisko przygotowuje się raz. Na kolejnych zajęciach tego kroku nie trzeba powtarzać, jeśli katalog kursu razem z katalogiem `.venv` jest na miejscu i pracujesz na tym samym koncie. Szczegóły są w [punkcie 9](#9-ponowne-uruchomienie-na-kolejnych-zajęciach).
 
 ## 7. Uruchomienie JupyterLab
 
-**JupyterLab** to program do pracy z notebookami, czyli dokumentami, które łączą tekst, kod i jego wyniki. Działa w przeglądarce internetowej, ale na Twoim komputerze. Terminal uruchamia lokalny serwer, a przeglądarka wyświetla jego okno.
+**JupyterLab** to program do pracy z notebookami, czyli dokumentami, które łączą tekst, kod i jego wyniki. Działa w przeglądarce internetowej, ale na tym samym komputerze: terminal uruchamia lokalny serwer, a przeglądarka wyświetla jego okno.
 
 W katalogu kursu wpisz:
 
@@ -193,7 +193,7 @@ Po kilku sekundach przeglądarka otworzy kartę z JupyterLab. W terminalu pojawi
 
 - **Nie zamykaj okna terminala**, dopóki pracujesz. Zamknięcie terminala wyłącza JupyterLab.
 - Jeśli przeglądarka nie otworzyła się sama, odszukaj w terminalu wiersz `Or copy and paste one of these URLs:`. W wierszu pod nim jest adres zaczynający się od `http://localhost:8888/lab?token=` (numer `8888` może być inny). Przytrzymaj Ctrl i kliknij adres albo skopiuj go (punkt 3) i wklej w pasku adresu przeglądarki.
-- Fragment adresu po `token=` działa jak hasło do Twojego JupyterLab. Nie przekazuj tego adresu innym osobom, np. na czacie zajęć.
+- Fragment adresu po `token=` działa jak hasło do uruchomionego JupyterLab. Nie przekazuj tego adresu innym osobom, np. na czacie zajęć.
 - Przy pierwszym uruchomieniu JupyterLab może zapytać, czy pokazywać wiadomości projektu Jupyter (*Would you like to get notified about official Jupyter news?*). Odpowiedź nie ma znaczenia dla zajęć.
 
 Menu i polecenia JupyterLab są po angielsku. W instrukcjach podajemy ich angielskie nazwy, np. **File → Save Notebook**.
@@ -205,7 +205,7 @@ Menu i polecenia JupyterLab są po angielsku. W instrukcjach podajemy ich angiel
 1. Zapisz notebook: **File → Save Notebook** albo Ctrl+S.
 2. Zamknij JupyterLab: w menu wybierz **File → Shut Down** i potwierdź. Kartę przeglądarki możesz potem zamknąć.
 
-Alternatywnie można zatrzymać JupyterLab w terminalu klawiszami **Ctrl+C**:
+JupyterLab można też zatrzymać w terminalu klawiszami **Ctrl+C**:
 - **Linux:** pojawi się pytanie `Shut down this Jupyter server (y/[n])?`. W ciągu 5 sekund wpisz `y` i naciśnij Enter albo naciśnij Ctrl+C drugi raz.
 - **Windows:** JupyterLab zatrzymuje się od razu, bez pytania.
 
@@ -235,11 +235,11 @@ uv run --locked --offline jupyter lab
 
 Jeśli któryś warunek nie jest spełniony, np. na innym komputerze, na innym koncie albo po usunięciu katalogu kursu, przejdź instrukcję od punktu 1. Punkty już wykonane można pominąć, np. instalację uv, jeśli polecenie `uv --version` działa.
 
-## 10. Gdzie jest Twoja praca
+## 10. Gdzie jest zapisana praca
 
 - Wszystko, co zapiszesz w notebookach, zostaje w plikach w katalogu kursu, np. `labs/lab00/lab00.ipynb`.
 - Kopia zapasowa to po prostu kopia katalogu kursu, np. na pendrive. Katalog `.venv` można pominąć, bo `uv sync --locked` odtworzy go na każdym komputerze.
-- Poprawione wersje materiałów publikujemy jako osobne pliki z opisem zmian. Twoje pliki nie są nadpisywane automatycznie. Nowy plik pobierasz i zapisujesz obok swojego.
+- Poprawione wersje materiałów publikujemy jako osobne pliki z opisem zmian. Pliki w katalogu kursu nie są nadpisywane automatycznie: nowy plik pobiera się i zapisuje obok dotychczasowego.
 
 ## Typowe problemy
 
