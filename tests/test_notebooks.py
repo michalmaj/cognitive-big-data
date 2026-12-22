@@ -253,6 +253,11 @@ def test_lab01_text_matches_the_data_and_computed_results():
     assert f"{above} ze {len(table)}" in interpretation
     assert f"{below} punkty" in interpretation
     assert f"{above} ze {len(table)}" in cell_by_id(notebook, "summary").source
+    effects = table["Incongruent"] - table["Congruent"]
+    assert "niecałą sekundę dłużej" in interpretation
+    assert ((effects > 0) & (effects < 1)).sum() >= 2, "some people: less than a second"
+    assert "a u jednej osoby — ponad 20 s dłużej" in interpretation
+    assert (effects > 20).sum() == 1
 
     description = cell_by_id(notebook, "data-description").source
     assert f"Tabela ma {len(table)} wierszy" in description
