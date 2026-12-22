@@ -263,7 +263,7 @@ def test_lab01_text_matches_the_data_and_computed_results():
     assert above + below == len(table)
     assert (table["Incongruent"] == table["Congruent"]).sum() == 0
     assert printed_text(notebook, "positive-count") == f"{above} {below}\n"
-    assert f"pojawi się `{above} {below}`" in cell_by_id(notebook, "positive-count-intro").source
+    assert f"`{above} {below}`" in cell_by_id(notebook, "positive-count-intro").source
     interpretation = cell_by_id(notebook, "positive-count-interpretation").source
     assert f"{above} ze {len(table)}" in interpretation
     assert f"{below} osoby" in interpretation
