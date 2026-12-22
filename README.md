@@ -23,6 +23,7 @@ Instrukcja przygotowania komputera krok po kroku będzie w Lab00.
 | Ścieżka | Zawartość |
 |---|---|
 | `labs/` | laboratoria: notebooki i dane (w przygotowaniu) |
+| `scripts/` | skrypty, którymi autorzy materiałów przygotowują dane do laboratoriów (studenci ich nie uruchamiają) |
 | `pyproject.toml`, `uv.lock` | opis środowiska: wersja Pythona i pakietów |
 | `tests/` | testy automatyczne materiałów |
 | `experiments/` | eksperymenty techniczne autorów materiałów |
