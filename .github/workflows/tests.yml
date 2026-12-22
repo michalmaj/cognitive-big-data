@@ -53,5 +53,10 @@ jobs:
       - name: Check that the jupyter command works without development tools
         run: uv run --no-sync jupyter lab --version
 
+      - name: Run the uv commands from the Lab00 guide
+        run: |
+          uv --version
+          uv run --locked --offline jupyter lab --version
+
       - name: Run the smoke tests (adds the dev group)
         run: uv run --locked --group dev pytest

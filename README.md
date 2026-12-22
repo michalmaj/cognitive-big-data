@@ -16,7 +16,7 @@ Materiały są pisane dla osób, które nie programowały i nie korzystały z te
 - Połączenie z internetem przy pierwszym przygotowaniu komputera. Pobierane są wtedy Python i potrzebne pakiety. Później materiały działają bez internetu.
 - Nie trzeba znać Gita ani samodzielnie instalować Pythona. Środowiskiem zarządza narzędzie [uv](https://docs.astral.sh/uv/).
 
-Instrukcja przygotowania komputera krok po kroku będzie w Lab00.
+Instrukcja przygotowania komputera krok po kroku: [Lab00 — Przygotowanie komputera i pierwsze uruchomienie](labs/lab00/README.md).
 
 ## Zawartość repozytorium
 
