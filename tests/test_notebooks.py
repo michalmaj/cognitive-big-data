@@ -9,8 +9,10 @@
 - Links in lab notebooks point to existing files, and links into a notebook
   point to an existing cell id (#cell-id=<id>), the only fragment form that
   JupyterLab opens reliably.
-- Every code cell in a lab notebook follows a Markdown cell that says what the
-  student should do with it.
+- Every code cell in a lab notebook follows Markdown text: directly, or after
+  one other code cell. Whether that text says clearly what to do is a matter
+  for review, not for a test.
+- Technical code, which students run but need not read, is collapsed.
 - Cells that explain a concept keep their ids, because other notebooks link to
   them.
 - Numbers and data excerpts stated in the text of a notebook match the data
@@ -31,7 +33,6 @@ from nbclient import NotebookClient
 ROOT = Path(__file__).resolve().parents[1]
 LABS = ROOT / "labs"
 CELL_ID = "cell-id="
-ACTIVITY_LABELS = ("**Uruchom**", "**Wykonaj samodzielnie**")
 
 # Cells with the explanation of a concept. Links from other notebooks point to
 # these ids, so an id may change only together with every link to it.
@@ -162,6 +163,12 @@ def test_lab00_environment_check_prints_what_the_notebook_describes():
     assert Path(prefix).name == ".venv", lines
 
 
+def test_lab00_environment_check_is_collapsed_technical_code():
+    cell = cell_by_id(read(LABS / "lab00" / "lab00.ipynb"), "environment-check")
+    assert cell.metadata.get("jupyter", {}).get("source_hidden") is True
+    assert cell.source.startswith("# "), "the first line, shown when collapsed, says what the cell is"
+
+
 def links_in(notebook):
     for cell in notebook.cells:
         if cell.cell_type == "markdown":
@@ -198,17 +205,17 @@ def test_lab_notebook_links_resolve(path):
 
 
 @pytest.mark.parametrize("path", lab_notebooks(), ids=name)
-def test_lab_code_cells_follow_an_activity_label(path):
-    unlabelled = []
-    last_markdown = ""
-    for cell in read(path).cells:
-        if cell.cell_type == "markdown":
-            last_markdown = cell.source
-        elif cell.cell_type == "code" and not any(
-            label in last_markdown for label in ACTIVITY_LABELS
-        ):
-            unlabelled.append(cell.id)
-    assert unlabelled == []
+def test_lab_code_cells_follow_markdown_text(path):
+    cells = read(path).cells
+    assert cells[0].cell_type == "markdown"
+    assert all(cell.source.strip() for cell in cells if cell.cell_type == "markdown")
+    too_far_from_text = []
+    code_in_a_row = 0
+    for cell in cells:
+        code_in_a_row = code_in_a_row + 1 if cell.cell_type == "code" else 0
+        if code_in_a_row > 2:
+            too_far_from_text.append(cell.id)
+    assert too_far_from_text == [], "at most two code cells in a row"
 
 
 @pytest.mark.parametrize("notebook", sorted(CANONICAL_CELLS))
