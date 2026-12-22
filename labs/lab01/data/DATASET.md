@@ -24,7 +24,7 @@ Opis badania z pliku README autora (cytat):
 
 > Students in an introduction to psychology course completed an online Stroop task (http://faculty.washington.edu/chudler/java/ready.html) and named the colors in congruent trials (e.g., the word 'red' written in a red font) and incongruent trials (e.g., the word 'red' written in a green font). The time they took to name all words was self-reported in seconds (e.g., 21.3 seconds) for both the congruent and incongruent blocks.
 
-Tłumaczenie: Studenci kursu wprowadzenia do psychologii wykonali zadanie Stroopa w internecie. Nazywali kolory w próbach zgodnych (np. słowo „czerwony” napisane czerwoną czcionką) i niezgodnych (np. słowo „czerwony” napisane zieloną czcionką). Czas potrzebny na nazwanie wszystkich słów uczestnicy sami podali w sekundach (np. 21,3 s), osobno dla bloku zgodnego i niezgodnego.
+Tłumaczenie: Studenci kursu wprowadzenia do psychologii wykonali internetową wersję zadania Stroopa. Nazywali kolory liter w próbach zgodnych (np. słowo „czerwony” napisane czerwonymi literami) i niezgodnych (np. słowo „czerwony” napisane zielonymi literami). Czas potrzebny na nazwanie wszystkich słów uczestnicy podali sami, w sekundach (np. 21,3 s), osobno dla bloku zgodnego i niezgodnego.
 
 ## Licencja
 
@@ -53,6 +53,6 @@ Plik `stroop.csv` powstał z `raw/stroop.csv` skryptem [`scripts/prepare_lab01_s
 - Każda liczba to łączny czas całego bloku, a nie czasy reakcji na pojedyncze słowa.
 - Obecna wersja strony wyświetla wynik z co najwyżej 3 miejscami po przecinku, a część czasów w pliku ma ich mniej. Możliwe, że część osób zaokrągliła wynik przy przepisywaniu. Liczba miejsc po przecinku na ekranie nie mówi, z jaką dokładnością strona mierzy czas.
 - Nie wiadomo, ile słów było w bloku ani w jakiej kolejności uczestnicy wykonywali bloki.
-- Brak informacji o błędach w nazywaniu kolorów, wieku, języku ojczystym i innych cechach uczestników.
+- Brak informacji o błędach w nazywaniu kolorów oraz o wieku, języku ojczystym i innych cechach uczestników.
 - Uczestnikami byli studenci jednego kursu, którzy akurat wzięli udział w zajęciach (tzw. próba wygodna). Wyników nie można bez zastrzeżeń uogólniać na inne grupy.
 - Dane nie identyfikują osób: zawierają tylko numer porządkowy i rok.
