@@ -276,3 +276,143 @@ def test_lab02_preparation_stops_without_the_published_files(tmp_path):
     for original in lab02_script().ORIGINALS.values():
         assert original["url"] in result.stderr
     assert not (tmp_path / "drm.csv").exists()
+
+
+LAB03_SCRIPT = ROOT / "scripts" / "prepare_lab03_rotation.py"
+
+
+def lab03_script():
+    """The Lab03 preparation script as a module (scripts/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("prepare_lab03_rotation", LAB03_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_lab03_rotation_table():
+    table = pd.read_csv(ROOT / "labs" / "lab03" / "data" / "rotation.csv")
+    assert list(table.columns) == ["participant", "trial", "pair_type", "angle", "rt_ms", "correct"]
+    assert len(table) == 54 * 96
+    assert list(table["participant"]) == [person for person in range(1, 55) for _ in range(96)]
+    assert list(table["trial"]) == list(range(1, 97)) * 54
+    assert set(table["pair_type"]) == {"same", "mirror"}
+    assert set(table["angle"]) == {0, 50, 100, 150}
+    assert set(table["correct"]) == {0, 1}
+    assert table.drop(columns="rt_ms").notna().all().all()
+    times = table["rt_ms"].dropna()
+    assert (times == times.round()).all() and times.between(0, 7500).all()
+    assert (table.loc[table["rt_ms"].isna(), "correct"] == 0).all()
+
+
+def test_lab03_notes_match_the_data_and_the_script():
+    data = ROOT / "labs" / "lab03" / "data"
+    table = pd.read_csv(data / "rotation.csv")
+    notes = (data / "DATASET.md").read_text(encoding="utf-8")
+    assert f"W pliku są {len(table)} wiersze z danymi" in notes
+    pairs = table["pair_type"].value_counts()
+    assert f"`same` ({pairs['same']} próby), `mirror` ({pairs['mirror']})" in notes
+    assert set(table["angle"].value_counts()) == {1296} and "(po 1296 prób)" in notes
+    times = table["rt_ms"]
+    assert f"od {times.min():.0f} do {times.max():.0f}; puste pole w {times.isna().sum()} próbach" in notes
+    correct = table["correct"].value_counts()
+    assert f"1 ({correct[1]} próby), 0 ({correct[0]})" in notes
+    assert f"Wszystkie {times.isna().sum()} prób z pustym polem" in notes
+    fast = table[times < 200]
+    assert f"{len(fast)} prób ma czas krótszy niż 200 ms (od {fast['rt_ms'].min():.0f} do {fast['rt_ms'].max():.0f} ms)" in notes
+    assert fast["correct"].sum() == 0
+    no_response = table[times.isna() & ~((table["participant"] == 2) & (table["trial"] == 18))]
+    assert f"Najwięcej takich prób ({(no_response['angle'] == 150).sum()} z {len(no_response)}) było przy kącie 150°" in notes
+    assert no_response["angle"].value_counts().idxmax() == 150
+    script = lab03_script()
+    original = script.ORIGINAL
+    assert original["url"] in notes and f"`{original['sha256']}`" in notes
+    assert f"{original['bytes']:,} B".replace(",", " ") in notes
+    for entry in entries():
+        if entry["lab"] == "lab03" and entry["path"].endswith(".jpg"):
+            assert f"`{entry['sha256']}`" in notes and f"{entry['bytes']:,} B".replace(",", " ") in notes
+    assert f"--with openpyxl==3.1.5 python scripts/{LAB03_SCRIPT.name} --data" in notes
+
+
+def rotation_sheet(trials, summary=True):
+    """Rows of a sheet in the format of subN.xlsx: (stimulus, time, response, expected key, angle) per trial."""
+    rows = [("Input devices active: MOUSE KEY ",) + (None,) * 6, ("Timing Device: Macintosh",) + (None,) * 6, (None,) * 7]
+    rows.append(("Trial", "Condition", "Time", "response", "correct", "angle", "correct/incorrect"))
+    for number, (stimulus, time, response, expected, angle) in enumerate(trials, start=1):
+        rows.append((number, stimulus, time, response, expected, angle, int(response == expected)))
+    if summary:
+        rows += [(None,) * 6 + ("average",), (None,) * 6 + ("SD",), (None,) * 7, (None,) * 6 + ("errors",)]
+    return rows
+
+
+def rotation_trials():
+    """96 trials: the first five are named, the rest repeat a correct same-pair trial."""
+    first = [
+        ("R2_3_3_2_0Y0.pct", 1355, "[n]", "[n]", 0),
+        ("2_4_4_2_0Y150.pct", 1846, "[n]", "[b]", 150),
+        ("R2_4_4_3_90Y100.pct", "N/A", "[N/A]", "[n]", 100),
+        ("2_3_3_2_0Y150.pct", "N/A", "[n]", "[b]", 150),
+        ("3_3_3_3_180Y50.pct", 18, "[n]", "[b]", 50),
+    ]
+    return first + [("2_3_3_2_0Y0.pct", 1000, "[b]", "[b]", 0)] * 91
+
+
+def test_lab03_preparation_reads_the_trials_of_each_sheet():
+    """The script runs in CI without openpyxl and the original archive, on rows in the format of its sheets."""
+    script = lab03_script()
+    sheets = {2: rotation_sheet(rotation_trials()), 1: rotation_sheet(rotation_trials(), summary=False)}
+    text = script.prepare(sheets, people=2)
+    lines = text.splitlines()
+    assert lines[0] == "participant,trial,pair_type,angle,rt_ms,correct"
+    assert len(lines) == 1 + 2 * 96 and text.endswith("\n")
+    assert lines[1:7] == [
+        "1,1,mirror,0,1355,1",
+        "1,2,same,150,1846,0",
+        "1,3,mirror,100,,0",
+        "1,4,same,150,,0",
+        "1,5,same,50,18,0",
+        "1,6,same,0,1000,1",
+    ]
+    assert lines[97] == "2,1,mirror,0,1355,1"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda trials: trials.__setitem__(1, ("2_4_4_2_0Y150.pct", 1846, "[n]", "[b]", 100)), "angle 100 differs"),
+        (lambda trials: trials.__setitem__(1, ("2_4_4_2_0Y150.pct", 1846, "[n]", "[n]", 150)), "expected key"),
+        (lambda trials: trials.__setitem__(2, ("R2_4_4_3_90Y100.pct", 2000, "[N/A]", "[n]", 100)), "unexpected time"),
+        (lambda trials: trials.pop(), "not trials 1 to 96"),
+    ],
+)
+def test_lab03_preparation_stops_at_unexpected_rows(change, message):
+    script = lab03_script()
+    trials = rotation_trials()
+    change(trials)
+    with pytest.raises(ValueError, match=message):
+        script.prepare({1: rotation_sheet(trials)}, people=1)
+
+
+def test_lab03_preparation_stops_at_values_under_the_trials():
+    script = lab03_script()
+    rows = rotation_sheet(rotation_trials()) + [(97, "2_3_3_2_0Y0.pct", 1000, "[b]", "[b]", 0, 1)]
+    with pytest.raises(ValueError, match="unexpected values under the trials"):
+        script.prepare({1: rows}, people=1)
+    with pytest.raises(ValueError, match="participants 1 to 2"):
+        script.prepare({1: rotation_sheet(rotation_trials())}, people=2)
+
+
+def test_lab03_preparation_stops_without_the_published_file(tmp_path):
+    wrong = tmp_path / "Behavioural_data.zip"
+    wrong.write_bytes(b"not the archive")
+    result = subprocess.run(
+        [sys.executable, str(LAB03_SCRIPT), "--data", str(wrong), "--output", str(tmp_path / "rotation.csv")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode != 0
+    assert "SHA-256 differs" in result.stderr
+    assert lab03_script().ORIGINAL["url"] in result.stderr
+    assert not (tmp_path / "rotation.csv").exists()
