@@ -14,6 +14,7 @@ CONCEPT_INDEX = LABS / "concepts.ipynb"
 LAB00 = LABS / "lab00" / "lab00.ipynb"
 LAB01 = LABS / "lab01" / "lab01.ipynb"
 LAB02 = LABS / "lab02" / "lab02.ipynb"
+LAB03 = LABS / "lab03" / "lab03.ipynb"
 
 
 def notebooks_in(folder):
