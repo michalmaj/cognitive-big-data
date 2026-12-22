@@ -23,6 +23,7 @@ Instrukcja przygotowania komputera krok po kroku: [Lab00 — Przygotowanie kompu
 | Ścieżka | Zawartość |
 |---|---|
 | `labs/` | laboratoria: notebooki i dane (w przygotowaniu) |
+| `labs/concepts.ipynb` | indeks pojęć: odsyłacze do miejsc, w których laboratoria wyjaśniają pojęcia |
 | `scripts/` | skrypty, którymi autorzy materiałów przygotowują dane do laboratoriów (studenci ich nie uruchamiają) |
 | `pyproject.toml`, `uv.lock` | opis środowiska: wersja Pythona i pakietów |
 | `tests/` | testy automatyczne materiałów |
