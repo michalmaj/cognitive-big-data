@@ -64,6 +64,8 @@ CANONICAL_CELLS = {
         "example-mean-intro",
         "method-definition",
         "scatter-plot",
+        "effect-column-intro",
+        "positive-count-intro",
         "observation-vs-conclusion",
         "operationalization",
         "cannot-conclude",
@@ -252,15 +254,23 @@ def test_lab01_text_matches_the_data_and_computed_results():
     above = int((table["Incongruent"] > table["Congruent"]).sum())
     below = int((table["Incongruent"] < table["Congruent"]).sum())
     assert above + below == len(table)
-    interpretation = cell_by_id(notebook, "scatter-interpretation").source
+    assert (table["Incongruent"] == table["Congruent"]).sum() == 0
+    assert printed_text(notebook, "positive-count") == f"{above} {below}\n"
+    assert f"pojawi się `{above} {below}`" in cell_by_id(notebook, "positive-count-intro").source
+    interpretation = cell_by_id(notebook, "positive-count-interpretation").source
     assert f"{above} ze {len(table)}" in interpretation
-    assert f"{below} punkty" in interpretation
+    assert f"{below} osoby" in interpretation
+    assert f"{above} + {below} = {len(table)}" in interpretation
     assert f"{above} ze {len(table)}" in cell_by_id(notebook, "summary").source
-    effects = table["Incongruent"] - table["Congruent"]
-    assert "niecałą sekundę dłużej" in interpretation
-    assert ((effects > 0) & (effects < 1)).sum() >= 2, "some people: less than a second"
-    assert "a u jednej osoby — ponad 20 s dłużej" in interpretation
-    assert (effects > 20).sum() == 1
+    assert f"{below} punktom" in cell_by_id(notebook, "below-diagonal-question").source
+    assert str(above) not in cell_by_id(notebook, "scatter-interpretation").source
+
+    person_2 = table[table["PPNR"] == 2].iloc[0]
+    scatter = cell_by_id(notebook, "scatter-plot").source
+    for column in ["Congruent", "Incongruent"]:
+        assert f"{person_2[column]:g}".replace(".", ",") + " s" in scatter, column
+    effect_2 = person_2["Incongruent"] - person_2["Congruent"]
+    assert f"`{effect_2:.3f}` u osoby nr 2" in cell_by_id(notebook, "effect-sign").source
 
     description = cell_by_id(notebook, "data-description").source
     assert f"Tabela ma {len(table)} wierszy" in description
@@ -277,6 +287,26 @@ def test_lab01_text_matches_the_data_and_computed_results():
 
     plot = cell_by_id(notebook, "scatter-plot-code")
     assert any("image/png" in output.get("data", {}) for output in plot.outputs)
+
+
+def test_lab01_scatter_plot_has_equal_axes():
+    """Both axes have the same range and the same scale, so the diagonal is at 45 degrees."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import pandas as pd
+
+    source = cell_by_id(read(LABS / "lab01" / "lab01.ipynb"), "scatter-plot-code").source
+    namespace = {"stroop": pd.read_csv(LABS / "lab01" / "data" / "stroop.csv")}
+    exec(source.replace("plt.show()", ""), namespace)
+    axes = plt.gca()
+    axes.figure.canvas.draw()
+    box = axes.get_window_extent()
+    plt.close("all")
+    assert axes.get_xlim() == axes.get_ylim() == (0.0, 40.0)
+    assert axes.get_aspect() == 1.0
+    assert abs(box.width - box.height) < 1
 
 
 def test_lab01_stroop_demo_lists_are_congruent_and_incongruent():
