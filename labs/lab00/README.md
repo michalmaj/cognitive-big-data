@@ -2,7 +2,7 @@
 
 Ta instrukcja prowadzi od pobrania materiałów do otwarcia pierwszego notebooka w JupyterLab. Nie wymaga wcześniejszego doświadczenia z terminalem ani z programowaniem.
 
-- **Czas:** ok. 25 minut przygotowania komputera, potem ok. 15 minut ćwiczeń w notebooku `lab00.ipynb`.
+- **Czas:** ok. 25 minut przygotowania komputera, potem ok. 15 minut ćwiczeń w notebooku [`lab00.ipynb`](lab00.ipynb).
 - **Potrzebne:** komputer z Windows albo Linuksem (procesor x86-64), połączenie z internetem (tylko przy pierwszym przygotowaniu), ok. 1 GB wolnego miejsca na dysku.
 - **Kiedy wracać do tej instrukcji:** przy pracy na nowym komputerze, po nieobecności na pierwszych zajęciach albo gdy coś przestało działać (sekcja [Typowe problemy](#typowe-problemy)).
 
