@@ -13,11 +13,15 @@ each entry describes one data file:
   into, or null when unpack is "none";
 - license: SPDX identifier of the data licence;
 - source: where the original data comes from (URL or DOI);
-- prepared_from, prepared_by: for a file made from another data file, that
-  file and the script that makes it; otherwise null. A preparation script
-  accepts --raw PATH (the file it reads) and --output PATH (the file it
-  writes), and writes the same bytes on every run and every operating system,
-  also when the file it reads has Windows line endings (CRLF).
+- prepared_from, prepared_by: for a file made from another data file listed
+  here, that file and the script that makes it. Such a script accepts
+  --raw PATH (the file it reads) and --output PATH (the file it writes), and
+  writes the same bytes on every run and every operating system, also when
+  the file it reads has Windows line endings (CRLF). For a file made from
+  original files that this repository does not store (for example because
+  they are larger than 1 MB), prepared_from is null and prepared_by names the
+  script; the lab's DATASET.md says where to download the original files and
+  gives their checksums. For an original file, both are null.
 
 Files stored in the repository stay small: at most 1 MB each and 10 MB in
 total, so the repository and its history stay light.
@@ -82,7 +86,11 @@ def test_manifest_format():
         assert entry["unpack"] in UNPACK
         assert (entry["unpack"] == "none") == (entry["unpack_to"] is None), entry
         assert entry["license"] and entry["source"]
-        assert (entry["prepared_from"] is None) == (entry["prepared_by"] is None), entry
+        if entry["prepared_from"] is not None:
+            assert entry["prepared_by"], entry
+            assert entry["prepared_from"] in paths, entry
+        if entry["prepared_by"] is not None:
+            assert (ROOT / entry["prepared_by"]).is_file(), entry
 
 
 @pytest.mark.parametrize("entry", in_repository(), ids=lambda entry: entry["path"])
@@ -117,7 +125,8 @@ def test_lab_data_folder_has_notes_and_licence(lab):
 
 
 def prepared_entries():
-    return [entry for entry in in_repository() if entry["prepared_by"]]
+    """Files made from another file of this repository, so the tests can make them again."""
+    return [entry for entry in in_repository() if entry["prepared_from"]]
 
 
 def prepare(entry, raw, output):
@@ -172,3 +181,98 @@ def test_lab01_notes_match_the_data():
     assert f"2013 ({years['2013']} osoby) albo 2014 ({years['2014']} osób)" in notes
     decimals = {len(value.partition(".")[2]) for column in ["Congruent", "Incongruent"] for value in table[column]}
     assert f"od {min(decimals)} do {max(decimals)} miejsc po przecinku" in notes
+
+
+LAB02_SCRIPT = ROOT / "scripts" / "prepare_lab02_drm.py"
+
+
+def lab02_script():
+    """The Lab02 preparation script as a module (scripts/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("prepare_lab02_drm", LAB02_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_lab02_drm_table():
+    table = pd.read_csv(ROOT / "labs" / "lab02" / "data" / "drm.csv")
+    assert list(table.columns) == ["person", "group", "lures_recalled", "studied_recalled"]
+    assert len(table) == 488
+    assert table.notna().all().all()
+    assert list(table["person"]) == list(range(1, 489))
+    assert table["group"].value_counts().to_dict() == {"immediate_am": 124, "immediate_pm": 124, "sleep": 120, "wake": 120}
+    assert table["lures_recalled"].between(0, 20).all()
+    assert table["studied_recalled"].between(0, 160).all()
+
+
+def test_lab02_notes_match_the_data_and_the_script():
+    data = ROOT / "labs" / "lab02" / "data"
+    table = pd.read_csv(data / "drm.csv")
+    notes = (data / "DATASET.md").read_text(encoding="utf-8")
+    assert f"W pliku jest {len(table)} wierszy z danymi" in notes
+    for column in ["lures_recalled", "studied_recalled"]:
+        assert f"od {table[column].min()} do {table[column].max()}" in notes, column
+    groups = table["group"].value_counts()
+    assert f"`immediate_am` ({groups['immediate_am']} osoby), `immediate_pm` ({groups['immediate_pm']})" in notes
+    assert f"`sleep` ({groups['sleep']}), `wake` ({groups['wake']})" in notes
+    assert (table["studied_recalled"] < 20).mean() > 0.5, "the notes say most people wrote fewer than 20 words"
+    for original in lab02_script().ORIGINALS.values():
+        assert original["name"] in notes
+        assert original["url"] in notes
+        assert f"`{original['sha256']}`" in notes
+
+
+def drm_original(kind, rows):
+    """A small file in the format of lure_final.csv or studied_final.csv.
+
+    rows: (participant ID, Delay, Test.Time, list of 0/1 for each word).
+    """
+    word, recalled = {"lures": ("lure_word", "lure_recalled"), "studied": ("studied_word", "studied_recalled")}[kind]
+    lines = [f"order,Delay,Test.Time,Participant.Private.ID,{word},original_response,{recalled}"]
+    for participant, delay, test_time, answers in rows:
+        for number, answer in enumerate(answers):
+            response = f"w{number}" if answer else "NA"
+            lines.append(f"{len(lines)},{delay},{test_time},{participant},w{number},{response},{answer}")
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def test_lab02_preparation_counts_words_per_person():
+    """The script runs in CI without the original files, on a small example in their format."""
+    script = lab02_script()
+    lures = drm_original(
+        "lures",
+        [(900, "delay", "PM", [1] * 3 + [0] * 17), (700, "control", "AM", [0] * 20), (800, "delay", "AM", [1] * 20)],
+    )
+    studied = drm_original(
+        "studied",
+        [(700, "control", "AM", [1] * 5 + [0] * 155), (900, "delay", "PM", [0] * 160), (800, "delay", "AM", [1] * 160)],
+    )
+    assert script.prepare(lures, studied, people=3) == (
+        "person,group,lures_recalled,studied_recalled\n"
+        "1,immediate_am,0,5\n"
+        "2,sleep,20,160\n"
+        "3,wake,3,0\n"
+    )
+    assert script.prepare(lures.replace(b"\n", b"\r\n"), studied, people=3) == script.prepare(lures, studied, people=3)
+    with pytest.raises(ValueError, match="exactly 20 words"):
+        script.prepare(drm_original("lures", [(700, "control", "AM", [0] * 19)]), studied, people=1)
+    with pytest.raises(ValueError, match="same participants"):
+        script.prepare(drm_original("lures", [(700, "control", "PM", [0] * 20)]), drm_original("studied", [(700, "control", "AM", [0] * 160)]), people=1)
+
+
+def test_lab02_preparation_stops_without_the_published_files(tmp_path):
+    wrong = tmp_path / "lure_final.csv"
+    wrong.write_bytes(drm_original("lures", [(700, "control", "AM", [0] * 20)]))
+    result = subprocess.run(
+        [sys.executable, str(LAB02_SCRIPT), "--lures", str(wrong), "--studied", str(tmp_path / "missing.csv"), "--output", str(tmp_path / "drm.csv")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode != 0
+    assert "SHA-256 differs" in result.stderr
+    for original in lab02_script().ORIGINALS.values():
+        assert original["url"] in result.stderr
+    assert not (tmp_path / "drm.csv").exists()

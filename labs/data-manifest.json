@@ -27,6 +27,19 @@
       "source": "https://github.com/Lakens/Stroop/blob/41e6d1c32177435a0f753a934f621c8d46ee1e3c/stroop.csv",
       "prepared_from": null,
       "prepared_by": null
+    },
+    {
+      "lab": "lab02",
+      "path": "labs/lab02/data/drm.csv",
+      "location": "repository",
+      "bytes": 8750,
+      "sha256": "8ce90328e06115882197006d3b23359cbf36db4fe11a5a04a0f9fde43daaa30f",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC0-1.0",
+      "source": "https://doi.org/10.17605/OSF.IO/P5JRH",
+      "prepared_from": null,
+      "prepared_by": "scripts/prepare_lab02_drm.py"
     }
   ]
 }

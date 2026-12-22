@@ -4,7 +4,7 @@ Materiały do laboratoriów z przetwarzania dużych zbiorów danych dla student�
 
 Każde laboratorium zaczyna się od pytania z badań nad poznaniem i odpowiada na nie na rzeczywistych, otwartych danych z badań naukowych. Kurs prowadzi krok po kroku: od pierwszego wczytania małej tabeli do zapytań na milionach wierszy, formatów kolumnowych i języka SQL.
 
-> **Stan:** materiały są w przygotowaniu. Jako pierwsze powstają Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab) oraz Lab01.
+> **Stan:** materiały są w przygotowaniu. Dostępne są Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab), Lab01 (efekt Stroopa) i Lab02 (fałszywe wspomnienia); kolejne laboratoria powstają.
 
 ## Dla kogo
 
