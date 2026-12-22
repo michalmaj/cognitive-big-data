@@ -340,7 +340,7 @@ def lab01_checks():
 def test_lab01_checks_report_unsolved_tasks_in_a_fresh_kernel():
     notebook = executed(LABS / "lab01" / "lab01.ipynb")
     checks = lab01_checks()
-    assert [arguments["task"] for arguments in checks.values()] == ["B1", "B2"]
+    assert [arguments["task"] for arguments in checks.values()] == ["B1", "B2", "B4"]
     for cell_id, arguments in checks.items():
         task_cell = cell_by_id(notebook, arguments["value"].replace("_", "-"))
         assert task_cell.source == f"{arguments['value']} = None"
@@ -356,6 +356,8 @@ def test_lab01_expected_results_follow_from_the_tasks():
     table = pd.read_csv(LABS / "lab01" / "data" / "stroop.csv")
     person_1 = table[table["PPNR"] == 1].iloc[0]
     assert abs(checks["B2"]["expected"] - (person_1["Incongruent"] - person_1["Congruent"])) < 1e-9
+    effect_mean = (table["Incongruent"] - table["Congruent"]).mean()
+    assert abs(checks["B4"]["expected"] - effect_mean) < 0.001
     for arguments in checks.values():
         assert 0 < arguments["tolerance"] <= 0.01
         assert arguments["hint"]
