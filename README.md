@@ -1,0 +1,34 @@
+# Cognitive Big Data
+
+Materiały do laboratoriów z przetwarzania dużych zbiorów danych dla studentów kognitywistyki.
+
+Każde laboratorium zaczyna się od pytania z badań nad poznaniem i odpowiada na nie na rzeczywistych, otwartych danych z badań naukowych. Kurs prowadzi krok po kroku: od pierwszego wczytania małej tabeli do zapytań na milionach wierszy, formatów kolumnowych i języka SQL.
+
+> **Stan:** materiały są w przygotowaniu. Jako pierwsze powstają Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab) oraz Lab01.
+
+## Dla kogo
+
+Materiały są pisane dla osób, które nie programowały i nie korzystały z terminala. Każde nowe pojęcie i polecenie oraz każdy fragment kodu są objaśniane przy pierwszym użyciu.
+
+## Czego potrzebujesz
+
+- Komputer z systemem **Windows** albo **Linux** na typowym procesorze PC (x86-64). macOS i Windows na procesorach ARM nie są oficjalnie wspierane.
+- Połączenie z internetem przy pierwszym przygotowaniu komputera. Pobierane są wtedy Python i potrzebne pakiety. Później materiały działają bez internetu.
+- Nie trzeba znać Gita ani samodzielnie instalować Pythona. Środowiskiem zarządza narzędzie [uv](https://docs.astral.sh/uv/).
+
+Instrukcja przygotowania komputera krok po kroku będzie w Lab00.
+
+## Zawartość repozytorium
+
+| Ścieżka | Zawartość |
+|---|---|
+| `labs/` | laboratoria: notebooki i dane (w przygotowaniu) |
+| `pyproject.toml`, `uv.lock` | opis środowiska: wersja Pythona i pakietów |
+| `tests/` | testy automatyczne materiałów |
+| `experiments/` | eksperymenty techniczne autorów materiałów |
+
+## Licencje
+
+- **Kod** (komórki kodu w notebookach, skrypty, testy) — licencja MIT, plik [`LICENSE`](LICENSE).
+- **Autorskie materiały dydaktyczne** (teksty, komórki Markdown w notebookach, instrukcje, ilustracje) — licencja Creative Commons Uznanie autorstwa 4.0 Międzynarodowa (CC BY 4.0), plik [`LICENSE-CC-BY-4.0.txt`](LICENSE-CC-BY-4.0.txt). Przy ponownym wykorzystaniu materiałów podaj autora, źródło i link do licencji oraz zaznacz wprowadzone zmiany, np.: „Michał Maj, *Cognitive Big Data*, https://github.com/michalmaj/cognitive-big-data, CC BY 4.0”.
+- **Dane z zewnętrznych źródeł** mają własne licencje i warunki użycia, opisane w pliku `DATASET.md` w katalogu danych każdego laboratorium. Licencje MIT i CC BY 4.0 tego repozytorium nie obejmują tych danych.
