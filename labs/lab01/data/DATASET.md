@@ -41,7 +41,7 @@ Każdy wiersz to jedna osoba badana: jej numer, oba czasy i rok badania. W pliku
 | `Incongruent` | łączny czas nazwania kolorów wszystkich słów w bloku niezgodnym | sekundy | od 10,396 do 35,135 |
 | `Year` | rok zebrania danych | rok | 2013 (83 osoby) albo 2014 (48 osób) |
 
-W danych nie ma brakujących wartości ani wartości specjalnych, np. kodów `-1` czy `999` oznaczających brak pomiaru. W pliku część dziesiętną liczby oddziela kropka (`21.3`), tak jak w Pythonie; w tym opisie — przecinek, jak w języku polskim. Czasy zapisano z różną dokładnością: od 0 do 3 miejsc po przecinku.
+W danych nie ma brakujących wartości ani wartości specjalnych, np. kodów `-1` czy `999` oznaczających brak pomiaru. W pliku część dziesiętną liczby oddziela kropka (`21.3`), tak jak w Pythonie; w tym opisie — przecinek, jak w języku polskim. W zapisie czasów jest od 0 do 3 miejsc po przecinku. To cecha zapisu liczb, a nie dokładność pomiaru: z jaką dokładnością strona mierzyła czas, nie wiadomo.
 
 ## Przygotowanie
 
@@ -51,7 +51,7 @@ Plik `stroop.csv` powstał z `raw/stroop.csv` skryptem [`scripts/prepare_lab01_s
 
 - Czas mierzyła strona z zadaniem: od wczytania strony z listą słów do kliknięcia przycisku *Finish*. Pomiar obejmuje więc także czas potrzebny na kliknięcie. Uczestnicy sami przepisali wyświetlony wynik, więc mogli się pomylić. Ten opis pochodzi z obecnej wersji strony (sprawdzono 21 grudnia 2026 r.). Nie wiadomo, czy w latach 2013–2014 strona działała tak samo.
 - Każda liczba to łączny czas całego bloku, a nie czasy reakcji na pojedyncze słowa.
-- Obecna wersja strony podaje wynik z dokładnością do 3 miejsc po przecinku, a część czasów w pliku ma ich mniej. Możliwe, że część osób zaokrągliła wynik przy przepisywaniu.
+- Obecna wersja strony wyświetla wynik z co najwyżej 3 miejscami po przecinku, a część czasów w pliku ma ich mniej. Możliwe, że część osób zaokrągliła wynik przy przepisywaniu. Liczba miejsc po przecinku na ekranie nie mówi, z jaką dokładnością strona mierzy czas.
 - Nie wiadomo, ile słów było w bloku ani w jakiej kolejności uczestnicy wykonywali bloki.
 - Brak informacji o błędach w nazywaniu kolorów, wieku, języku ojczystym i innych cechach uczestników.
 - Uczestnikami byli studenci jednego kursu, którzy akurat wzięli udział w zajęciach (tzw. próba wygodna). Wyników nie można bez zastrzeżeń uogólniać na inne grupy.
