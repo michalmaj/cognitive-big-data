@@ -1,0 +1,32 @@
+{
+  "about": "Data files used by the labs, with sizes and SHA-256 checksums. 'location' is 'repository' for files stored in this repository, or the URL to download the file from. The format is checked by tests/test_data.py.",
+  "format": 1,
+  "files": [
+    {
+      "lab": "lab01",
+      "path": "labs/lab01/data/stroop.csv",
+      "location": "repository",
+      "bytes": 2853,
+      "sha256": "37191c2a59b599f4ceb7c1cf16a8adcc0eb79d2e8a77e8725422dc607e41cedf",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "MIT",
+      "source": "https://github.com/Lakens/Stroop/blob/41e6d1c32177435a0f753a934f621c8d46ee1e3c/stroop.csv",
+      "prepared_from": "labs/lab01/data/raw/stroop.csv",
+      "prepared_by": "scripts/prepare_lab01_stroop.py"
+    },
+    {
+      "lab": "lab01",
+      "path": "labs/lab01/data/raw/stroop.csv",
+      "location": "repository",
+      "bytes": 2853,
+      "sha256": "d73a49420b86ff23f2ba1394aac3c9b65060f65535077edc12c82346eb48ecdc",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "MIT",
+      "source": "https://github.com/Lakens/Stroop/blob/41e6d1c32177435a0f753a934f621c8d46ee1e3c/stroop.csv",
+      "prepared_from": null,
+      "prepared_by": null
+    }
+  ]
+}
