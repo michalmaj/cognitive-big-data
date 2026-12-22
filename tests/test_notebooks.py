@@ -398,3 +398,21 @@ def test_lab01_check_number_messages(capsys):
     assert message(21.974 - 21.871, expected=0.103, tolerance=0.001) == "Zadanie B1: wynik poprawny.\n"
     for not_a_number in ["23", True, pd.Series([23.0]), [23.0]]:
         assert message(not_a_number).startswith("Zadanie B1: wynik nie jest liczbą."), not_a_number
+
+
+@pytest.mark.parametrize("path", lab_notebooks(), ids=name)
+def test_lab_cells_that_define_functions_are_collapsed_technical_code(path):
+    """Students use functions but do not write them yet; code that defines one is technical."""
+    import ast
+
+    shown = []
+    for cell in read(path).cells:
+        if cell.cell_type != "code":
+            continue
+        nodes = ast.walk(ast.parse(cell.source))
+        defines = any(isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Lambda)) for node in nodes)
+        collapsed = cell.metadata.get("jupyter", {}).get("source_hidden") is True
+        if defines and not (collapsed and cell.source.startswith("# ")):
+            shown.append(cell.id)
+    assert shown == [], "collapse the cell and start it with a comment that says what it does"
+
