@@ -61,6 +61,7 @@ CANONICAL_CELLS = {
         "dataframe-definition",
         "column-selection",
         "mean-definition",
+        "example-mean-intro",
         "method-definition",
         "scatter-plot",
         "observation-vs-conclusion",
@@ -240,6 +241,8 @@ def test_lab01_text_matches_the_data_and_computed_results():
     }
     for cell_id, value in means.items():
         assert round(float(printed_text(notebook, cell_id)), 9) == round(value, 9), cell_id
+    assert "48 / 3 = 16" in cell_by_id(notebook, "mean-definition").source
+    assert printed_text(notebook, "example-mean") == "16.0\n"
     stated = [f"{polish(value)} s" for value in means.values()]
     assert stated == ["15,1 s", "23,0 s", "7,9 s"]
     for cell_id in ["means-interpretation", "summary"]:
@@ -274,6 +277,19 @@ def test_lab01_text_matches_the_data_and_computed_results():
 
     plot = cell_by_id(notebook, "scatter-plot-code")
     assert any("image/png" in output.get("data", {}) for output in plot.outputs)
+
+
+def test_lab01_stroop_demo_lists_are_congruent_and_incongruent():
+    colours = {"#d62728": "CZERWONY", "#1f77b4": "NIEBIESKI", "#2ca02c": "ZIELONY", "#ff7f0e": "POMARAŃCZOWY"}
+    source = cell_by_id(read(LABS / "lab01" / "lab01.ipynb"), "stroop-demo").source
+    _, list_a, list_b = re.split(r"\*\*Lista [AB]\*\*", source)
+
+    def words(text):
+        return re.findall(r'<span style="color: (#[0-9a-f]{6})">\*\*(\w+)\*\*</span>', text)
+
+    assert len(words(list_a)) == len(words(list_b)) == 8
+    assert all(colours[colour] == name for colour, name in words(list_a))
+    assert all(colours[colour] != name and name in colours.values() for colour, name in words(list_b))
 
 
 def lab01_checks():
