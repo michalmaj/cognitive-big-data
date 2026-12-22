@@ -4,9 +4,11 @@ Ta instrukcja prowadzi od pobrania materiałów do otwarcia pierwszego notebooka
 
 - **Czas:** ok. 25 minut przygotowania komputera, potem ok. 15 minut ćwiczeń w notebooku [`lab00.ipynb`](lab00.ipynb).
 - **Potrzebne:** komputer z Windows albo Linuksem (procesor x86-64), połączenie z internetem (tylko przy pierwszym przygotowaniu), ok. 1 GB wolnego miejsca na dysku.
-- **Kiedy wracać do tej instrukcji:** przy pracy na nowym komputerze, po nieobecności na pierwszych zajęciach albo gdy coś przestało działać (sekcja [Typowe problemy](#typowe-problemy)).
+- **Kiedy wracać do tej instrukcji:** przy pracy na nowym komputerze lub koncie, po nieobecności na pierwszych zajęciach albo gdy coś przestało działać (sekcja [Typowe problemy](#typowe-problemy)).
 
 Instrukcję czyta się po kolei. Fragmenty różne dla systemów są oznaczone **Windows** i **Linux**: wykonaj tylko te dla swojego systemu.
+
+Co trzeba zrobić, opisują numerowane kroki i pogrubione polecenia, np. **Zainstaluj uv**. Tekst do wpisania w terminalu jest w szarych ramkach. Akapity zaczynające się od **Co się dzieje** wyjaśniają, co robią te polecenia. Niczego w nich nie trzeba wykonywać, ale pomagają zrozumieć komunikaty w terminalu i poradzić sobie z problemami.
 
 ## Spis treści
 
@@ -131,15 +133,13 @@ uv --version
 - Jeśli pojawi się wiersz zaczynający się od `uv` i numeru wersji (np. `uv 0.11.21`), uv jest zainstalowany. Przejdź do punktu 6.
 - Jeśli pojawi się błąd, że polecenie `uv` nie zostało rozpoznane lub nie zostało znalezione (np. `uv: command not found`; komunikat może być po polsku), zainstaluj uv.
 
-**Instalacja uv.** Poniższe polecenia pochodzą z oficjalnej dokumentacji uv (<https://docs.astral.sh/uv/getting-started/installation/>). Instalator umieszcza uv w katalogu Twojego konta, więc nie potrzebuje uprawnień administratora.
+**Zainstaluj uv.** Skopiuj polecenie dla swojego systemu, wklej je w terminalu i naciśnij Enter. Polecenia pochodzą z oficjalnej dokumentacji uv (<https://docs.astral.sh/uv/getting-started/installation/>). Instalator umieszcza uv w katalogu Twojego konta, więc nie potrzebuje uprawnień administratora.
 
 **Windows** (w PowerShell):
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
-
-Fragment `-ExecutionPolicy ByPass` zmienia zasady uruchamiania skryptów tylko dla tego jednego polecenia, tak aby można było uruchomić skrypt instalacyjny pobrany z internetu.
 
 **Linux** (w terminalu):
 
@@ -153,7 +153,11 @@ Jeśli pojawi się błąd, że polecenie `curl` nie zostało znalezione, użyj w
 wget -qO- https://astral.sh/uv/install.sh | sh
 ```
 
-**Po instalacji zamknij terminal i otwórz go ponownie w katalogu kursu** (punkt 3). Instalator dopisuje uv do listy miejsc, w których system szuka programów, ale terminal otwarty wcześniej o tym nie wie. Potem ponownie sprawdź `uv --version`.
+**Co się dzieje.** Każde z tych poleceń pobiera z oficjalnej strony uv (`astral.sh`) skrypt instalacyjny, czyli krótki program, i od razu go uruchamia. Skrypt kopiuje uv do katalogu Twojego konta. Składni tych poleceń nie trzeba znać. Polecenie uruchamia program pobrany z internetu, dlatego kopiuj je tylko z tej instrukcji albo z dokumentacji uv. Na Windows fragment `-ExecutionPolicy ByPass` zmienia zasady uruchamiania skryptów tylko dla tego jednego polecenia, tak aby można było uruchomić skrypt instalacyjny.
+
+**Po instalacji zamknij terminal i otwórz go ponownie w katalogu kursu** (punkt 3). Potem ponownie sprawdź `uv --version`.
+
+**Co się dzieje.** Instalator dopisuje uv do listy miejsc, w których system szuka programów, ale terminal otwarty wcześniej o tym nie wie.
 
 ## 6. Przygotowanie środowiska
 
@@ -163,13 +167,13 @@ W katalogu kursu (sprawdź poleceniem `ls`) wpisz:
 uv sync --locked
 ```
 
-Co robi to polecenie:
-- `uv sync` czyta pliki `pyproject.toml` i `uv.lock` i przygotowuje środowisko: pobiera pakiety (i w razie potrzeby Pythona), a potem instaluje je w nowym katalogu `.venv` wewnątrz katalogu kursu;
-- `--locked` oznacza, że uv używa dokładnie wersji zapisanych w `uv.lock`. Jeśli coś się nie zgadza, uv zgłosi błąd zamiast cokolwiek zmieniać.
-
 Za pierwszym razem pobieranych jest ok. 170 MB (Windows) lub 230 MB (Linux), razem z Pythonem. Trwa to od kilkudziesięciu sekund do kilku minut, zależnie od łącza. Terminal wypisuje w tym czasie kolejne komunikaty, np. listę instalowanych pakietów zaczynających się od `+`. Na końcu pojawia się wiersz podobny do `Installed … packages in …` (liczba pakietów i czas mogą się różnić) i znak zachęty.
 
-Środowisko przygotowuje się raz na komputer. Na kolejnych zajęciach na tym samym komputerze tego kroku nie trzeba powtarzać.
+**Co się dzieje.**
+- `uv sync` czyta pliki `pyproject.toml` i `uv.lock` i przygotowuje środowisko: pobiera pakiety (i w razie potrzeby Pythona), a potem instaluje je w katalogu `.venv` wewnątrz katalogu kursu. Jeśli `.venv` już istnieje, uv doinstalowuje albo usuwa pakiety tak, aby środowisko zgadzało się z plikiem `uv.lock`.
+- `--locked` pilnuje, żeby plik `uv.lock` się nie zmienił. W tym pliku zapisano dokładne wersje pakietów kursu i uv instaluje właśnie te wersje. Jeśli `uv.lock` nie pasuje do `pyproject.toml`, uv zgłosi błąd, zamiast zaktualizować `uv.lock`. `--locked` nie blokuje zmian w samym środowisku: `uv sync` nadal instaluje pakiety w `.venv`.
+
+Środowisko przygotowuje się raz. Na kolejnych zajęciach tego kroku nie trzeba powtarzać, jeśli katalog kursu razem z katalogiem `.venv` jest na miejscu i pracujesz na tym samym koncie. Szczegóły są w [punkcie 9](#9-ponowne-uruchomienie-na-kolejnych-zajęciach).
 
 ## 7. Uruchomienie JupyterLab
 
@@ -181,14 +185,15 @@ W katalogu kursu wpisz:
 uv run --locked jupyter lab
 ```
 
-`uv run` uruchamia program (tutaj `jupyter lab`) w środowisku kursu.
+**Co się dzieje.** `uv run` uruchamia program (tutaj `jupyter lab`) w środowisku kursu. `--locked` ma to samo znaczenie co w punkcie 6.
 
 Po kilku sekundach przeglądarka otworzy kartę z JupyterLab. W terminalu pojawi się dużo komunikatów: to normalne.
 
-Przy otwieraniu notebooka w terminalu pojawia się m.in. ostrzeżenie `[IPKernelApp] WARNING | Kernel is running over TCP without encryption.` Dotyczy ono połączenia między JupyterLab a Pythonem wewnątrz tego samego komputera: JupyterLab i Python przyjmują połączenia tylko pod adresami lokalnymi (`127.0.0.1`, `localhost`), niedostępnymi z innych komputerów. Przy pracy na własnym koncie można je pominąć.
+**Co się dzieje.** Przy otwieraniu notebooka w terminalu pojawia się m.in. ostrzeżenie `[IPKernelApp] WARNING | Kernel is running over TCP without encryption.` Dotyczy ono połączenia między JupyterLab a Pythonem wewnątrz tego samego komputera: JupyterLab i Python przyjmują połączenia tylko pod adresami lokalnymi (`127.0.0.1`, `localhost`), niedostępnymi z innych komputerów. Przy pracy na własnym koncie można je pominąć.
 
 - **Nie zamykaj okna terminala**, dopóki pracujesz. Zamknięcie terminala wyłącza JupyterLab.
 - Jeśli przeglądarka nie otworzyła się sama, odszukaj w terminalu wiersz `Or copy and paste one of these URLs:`. W wierszu pod nim jest adres zaczynający się od `http://localhost:8888/lab?token=` (numer `8888` może być inny). Przytrzymaj Ctrl i kliknij adres albo skopiuj go (punkt 3) i wklej w pasku adresu przeglądarki.
+- Fragment adresu po `token=` działa jak hasło do Twojego JupyterLab. Nie przekazuj tego adresu innym osobom, np. na czacie zajęć.
 - Przy pierwszym uruchomieniu JupyterLab może zapytać, czy pokazywać wiadomości projektu Jupyter (*Would you like to get notified about official Jupyter news?*). Odpowiedź nie ma znaczenia dla zajęć.
 
 Menu i polecenia JupyterLab są po angielsku. W instrukcjach podajemy ich angielskie nazwy, np. **File → Save Notebook**.
@@ -208,7 +213,12 @@ Po zatrzymaniu w terminalu znów pojawia się znak zachęty.
 
 ## 9. Ponowne uruchomienie na kolejnych zajęciach
 
-Na tym samym komputerze wystarczy:
+Punktów 1–6 nie trzeba powtarzać, jeśli spełnione są oba warunki:
+
+- katalog kursu z poprzednich zajęć jest na miejscu, a w nim katalog `.venv` przygotowany w punkcie 6;
+- pracujesz na tym samym koncie użytkownika co wtedy. uv przechowuje pobranego Pythona w katalogu konta, a środowisko w `.venv` z niego korzysta.
+
+Wtedy wystarczy:
 
 1. Otworzyć terminal w katalogu kursu (punkt 3) i sprawdzić to poleceniem `ls` (punkt 4).
 2. Uruchomić JupyterLab:
@@ -223,7 +233,7 @@ Internet nie jest do tego potrzebny. Jeśli uv mimo to próbuje coś pobrać, a 
 uv run --locked --offline jupyter lab
 ```
 
-Na nowym komputerze trzeba wykonać kroki 1–7 od początku.
+Jeśli któryś warunek nie jest spełniony, np. na innym komputerze, na innym koncie albo po usunięciu katalogu kursu, przejdź instrukcję od punktu 1. Punkty już wykonane można pominąć, np. instalację uv, jeśli polecenie `uv --version` działa.
 
 ## 10. Gdzie jest Twoja praca
 
