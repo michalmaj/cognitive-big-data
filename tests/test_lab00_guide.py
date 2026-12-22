@@ -148,11 +148,18 @@ def test_jupyterlab_prints_the_lines_quoted_in_the_guide(tmp_path):
 
 
 def listening_addresses(process):
-    return {
-        connection.laddr.ip
-        for connection in process.net_connections(kind="inet")
-        if connection.status == psutil.CONN_LISTEN
-    }
+    try:
+        connections = process.net_connections(kind="inet")
+    except psutil.Error:  # the process has just ended
+        return set()
+    return {connection.laddr.ip for connection in connections if connection.status == psutil.CONN_LISTEN}
+
+
+def is_kernel(process):
+    try:
+        return "ipykernel_launcher" in " ".join(process.cmdline())
+    except psutil.Error:
+        return False
 
 
 def test_jupyterlab_and_kernel_listen_only_on_this_computer(tmp_path):
@@ -196,23 +203,20 @@ def test_jupyterlab_and_kernel_listen_only_on_this_computer(tmp_path):
         with urllib.request.urlopen(request, timeout=120) as response:
             kernel_id = json.load(response)["id"]
 
-        kernels = []
+        # On Windows, python.exe in a virtual environment starts the real
+        # interpreter as a child process, so look at the whole process tree.
+        server_tree = [psutil.Process(server.pid)]
+        kernel_addresses = set()
         deadline = time.monotonic() + 120
-        while time.monotonic() < deadline:
-            kernels = [
-                child
-                for child in psutil.Process(server.pid).children(recursive=True)
-                if listening_addresses(child)
-            ]
-            if kernels:
-                break
+        while not kernel_addresses and time.monotonic() < deadline:
+            server_tree = [psutil.Process(server.pid), *psutil.Process(server.pid).children(recursive=True)]
+            kernel_addresses = set().union(*(listening_addresses(p) for p in server_tree if is_kernel(p)))
             time.sleep(0.5)
-        assert kernels, "the kernel did not start listening"
+        assert kernel_addresses, "the kernel did not start listening"
+        server_addresses = set().union(*(listening_addresses(p) for p in server_tree if not is_kernel(p)))
+        assert server_addresses, "JupyterLab is not listening"
 
-        addresses = listening_addresses(psutil.Process(server.pid))
-        for kernel in kernels:
-            addresses |= listening_addresses(kernel)
-        assert addresses
+        addresses = kernel_addresses | server_addresses
         assert all(ipaddress.ip_address(address).is_loopback for address in addresses), addresses
 
         connection_files = list((tmp_path / "runtime").glob("kernel-*.json"))
