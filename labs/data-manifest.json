@@ -40,6 +40,45 @@
       "source": "https://doi.org/10.17605/OSF.IO/P5JRH",
       "prepared_from": null,
       "prepared_by": "scripts/prepare_lab02_drm.py"
+    },
+    {
+      "lab": "lab03",
+      "path": "labs/lab03/data/rotation.csv",
+      "location": "repository",
+      "bytes": 113483,
+      "sha256": "bb4d57153f4debda01c39a995257e27d456ea2ef4da1622584b88b99bf88d1e5",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.1045385.v13",
+      "prepared_from": null,
+      "prepared_by": "scripts/prepare_lab03_rotation.py"
+    },
+    {
+      "lab": "lab03",
+      "path": "labs/lab03/data/figure_pair_1.jpg",
+      "location": "repository",
+      "bytes": 75249,
+      "sha256": "d6ddfc838a954a30040202eba8b3f9924c885bff85d13bd6b67e8a7a94d63d38",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.1045385.v13",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab03",
+      "path": "labs/lab03/data/figure_pair_2.jpg",
+      "location": "repository",
+      "bytes": 70487,
+      "sha256": "609b9746539dc3e4d2bb85f9337952eff6b3d75339deeb295767dd17e4bf462e",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.1045385.v13",
+      "prepared_from": null,
+      "prepared_by": null
     }
   ]
 }
