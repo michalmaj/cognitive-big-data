@@ -416,3 +416,142 @@ def test_lab03_preparation_stops_without_the_published_file(tmp_path):
     assert "SHA-256 differs" in result.stderr
     assert lab03_script().ORIGINAL["url"] in result.stderr
     assert not (tmp_path / "rotation.csv").exists()
+
+
+LAB04_SCRIPT = ROOT / "scripts" / "prepare_lab04_estimates.py"
+LAB04_DATA = ROOT / "labs" / "lab04" / "data"
+
+
+def lab04_script():
+    """The Lab04 preparation script as a module (scripts/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("prepare_lab04_estimates", LAB04_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_lab04_estimates_table():
+    table = pd.read_csv(LAB04_DATA / "estimates.csv")
+    assert list(table.columns) == ["true_count", "estimate"]
+    assert len(table) == 812
+    assert table.notna().all().all()
+    assert list(table["true_count"].drop_duplicates()) == [54, 139, 659, 5897, 27852]
+    assert table["true_count"].is_monotonic_increasing
+    assert table["estimate"].dtype == "int64" and (table["estimate"] > 0).all()
+
+
+def test_lab04_stored_originals_give_the_rows_of_their_jars():
+    """The rows of the four jars whose original files are stored here can be rebuilt in CI."""
+    script = lab04_script()
+    table = pd.read_csv(LAB04_DATA / "estimates.csv")
+    stored = [true_count for true_count, jar in script.JARS.items() if jar["stored"]]
+    assert stored == [54, 139, 5897, 27852]
+    for true_count in stored:
+        name = script.JARS[true_count]["name"]
+        original = pd.read_csv(LAB04_DATA / "raw" / name, header=None)[0]
+        assert list(table.loc[table["true_count"] == true_count, "estimate"]) == list(original), name
+        assert (LAB04_DATA / "raw" / name).read_bytes().count(b"\n") == 0, "the originals end lines with CR only"
+    assert not (LAB04_DATA / "raw" / script.JARS[659]["name"]).exists(), "the file with demographics is not stored"
+    assert len(table[table["true_count"] == 659]) == script.JARS[659]["estimates"]
+
+
+def test_lab04_notes_match_the_data_and_the_script():
+    table = pd.read_csv(LAB04_DATA / "estimates.csv")
+    notes = (LAB04_DATA / "DATASET.md").read_text(encoding="utf-8")
+    script = lab04_script()
+    assert f"W pliku jest {len(table)} wierszy z danymi" in notes
+    sizes = table["true_count"].value_counts()
+    assert "54 (36 oszacowań), 139 (51), 659 (602), 5897 (69), 27852 (54)" in notes
+    assert [sizes[true_count] for true_count in [54, 139, 659, 5897, 27852]] == [36, 51, 602, 69, 54]
+    assert {true_count: jar["estimates"] for true_count, jar in script.JARS.items()} == sizes.to_dict()
+    assert "54 (n = 36), 139 (n = 51), 659 (n = 602), 5897 (n = 69), or 27852 (n = 54)" in notes
+    assert "(36, 51, 602, 69 i 54)" in notes and len(set(sizes)) == 5
+    estimate = table["estimate"]
+    assert f"liczby całkowite od {estimate.min()} do {estimate.max():,}".replace(",", " ") in notes
+    assert "od 54 do 27 852" in notes and "(od 36 do 69)" in notes
+    assert min(sizes[true_count] for true_count in [54, 139, 5897, 27852]) == 36
+    assert max(sizes[true_count] for true_count in [54, 139, 5897, 27852]) == 69
+    ordered = [t for t, g in table.groupby("true_count") if g["estimate"].is_monotonic_increasing]
+    assert ordered == [54, 659, 5897] and "W plikach słoików z 54, 659 i 5897 przedmiotami oszacowania są uporządkowane" in notes
+    means = table.groupby("true_count")["estimate"].mean()
+    medians = table.groupby("true_count")["estimate"].median()
+    assert [t for t in means.index if means[t] <= t] == [139] and "wszystkich poza słoikiem ze 139 przedmiotami" in notes
+    assert [t for t in medians.index if medians[t] >= t] == [54] and "wszystkich poza słoikiem z 54 przedmiotami" in notes
+    for jar in script.JARS.values():
+        assert jar["url"] in notes and f"`{jar['sha256']}`" in notes and jar["record"] in notes
+        assert f"{jar['bytes']:,} B".replace(",", " ") in notes
+    for entry in entries():
+        if entry["lab"] == "lab04" and "/raw/" in entry["path"]:
+            assert f"`{entry['sha256']}`" in notes
+    assert f"python scripts/{LAB04_SCRIPT.name} --jar659" in notes
+
+
+def lab04_originals():
+    """Contents in the format of the five original files: four columns of estimates and the file of jar 659."""
+    def column(values):
+        return "\r".join(str(value) for value in values).encode("ascii")
+
+    header = "AGE,GENDER,EDUCATION,GUESS 1,N,S,GUESS 2,TIME1,TIME2"
+    jar659 = [header] + [f"20,-1,3,{guess},2,66,{guess + 1},25,24" for guess in range(100, 702)]
+    return {
+        54: column(range(1, 37)),
+        139: column(range(1, 52)),
+        659: "\r".join(jar659).encode("ascii"),
+        5897: column(range(1, 70)),
+        27852: column(range(1, 55)),
+    }
+
+
+def test_lab04_preparation_combines_the_jars():
+    """The script runs in CI without the file of jar 659, on contents in the format of the originals."""
+    script = lab04_script()
+    text = script.prepare(lab04_originals())
+    lines = text.splitlines()
+    assert lines[0] == "true_count,estimate" and text.endswith("\n") and "\r" not in text
+    assert len(lines) == 1 + 812
+    assert lines[1] == "54,1" and lines[36] == "54,36" and lines[37] == "139,1"
+    assert lines[88] == "659,100", "the first estimate (GUESS 1), not the second"
+    assert lines[-1] == "27852,54"
+    windows = {true_count: content.replace(b"\r", b"\r\n") for true_count, content in lab04_originals().items()}
+    assert script.prepare(windows) == text
+
+
+@pytest.mark.parametrize(
+    "jar, content, message",
+    [
+        (54, b"1\r2", "expected 36 estimates"),
+        (139, b"\r".join([b"5"] * 50 + [b"-1"]), "positive whole number"),
+        (5897, b"\r".join([b"5"] * 68 + [b"5.5"]), "positive whole number"),
+        (659, b"AGE,GENDER,EDUCATION,GUESS,N,S,GUESS 2,TIME1,TIME2\r1,1,1,1,1,1,1,1,1", "unexpected columns"),
+    ],
+)
+def test_lab04_preparation_stops_at_unexpected_contents(jar, content, message):
+    script = lab04_script()
+    originals = lab04_originals()
+    originals[jar] = content
+    with pytest.raises(ValueError, match=message):
+        script.prepare(originals)
+
+
+def test_lab04_preparation_stops_without_the_published_file(tmp_path):
+    missing = subprocess.run(
+        [sys.executable, str(LAB04_SCRIPT), "--output", str(tmp_path / "estimates.csv")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert missing.returncode != 0 and "file not found" in missing.stderr
+    wrong = tmp_path / "rsif20180130_si_005.csv"
+    wrong.write_bytes(b"not the file")
+    result = subprocess.run(
+        [sys.executable, str(LAB04_SCRIPT), "--jar659", str(wrong), "--output", str(tmp_path / "estimates.csv")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode != 0
+    assert "SHA-256 differs" in result.stderr
+    assert lab04_script().JARS[659]["url"] in result.stderr
+    assert not (tmp_path / "estimates.csv").exists()
