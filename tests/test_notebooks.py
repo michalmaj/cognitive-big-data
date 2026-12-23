@@ -28,6 +28,8 @@ in the right order for a beginner is a matter for review, not for a test.
   so that double-clicking the cell does not show it.
 - Every copy of the check_number cell is the one from Lab01, and every check
   reports an unsolved task in a fresh kernel.
+- Part C of every lab after Lab00 needs new code cells, so it links to the
+  one explanation of adding a code cell, in Lab00.
 
 Facts that belong to one lab (numbers in the text, data excerpts, plots) are
 tested in tests/test_labNN.py.
@@ -282,3 +284,19 @@ def test_lab_checks_report_unsolved_tasks_in_a_fresh_kernel(path):
 
 def test_some_lab_uses_checks():
     assert LAB01 in NOTEBOOKS_WITH_CHECKS
+
+
+ADD_CODE_CELL = (LABS / "lab00" / "lab00.ipynb", f"{CELL_ID}add-code-cell")
+
+
+@pytest.mark.parametrize("path", [p for p in lab_notebooks() if any(c.id == "part-c" for c in read(p).cells)], ids=name)
+def test_part_c_links_to_adding_a_code_cell(path):
+    """Part C needs new code cells; it links to the one explanation of adding them, in Lab00."""
+    part_c = cell_by_id(read(path), "part-c")
+    assert ADD_CODE_CELL in [resolve(path, target) for target in cell_links(part_c)]
+
+
+def test_every_lab_after_lab00_has_part_c():
+    labs = sorted(p for p in lab_notebooks() if p.parent.name.startswith("lab") and p.parent.name != "lab00")
+    labs = [p for p in labs if p.name == f"{p.parent.name}.ipynb"]
+    assert labs and all(any(c.id == "part-c" for c in read(p).cells) for p in labs)
