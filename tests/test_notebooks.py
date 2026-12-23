@@ -23,6 +23,9 @@ in the right order for a beginner is a matter for review, not for a test.
   JupyterLab, which breaks links to it.
 - Collapsed code is technical code; its first line, the only one shown, is a
   comment that says what it does. Code that students learn from stays visible.
+- A Markdown cell that students edit ends with a horizontal line (---), under
+  which they write. It holds no model answer: the answer is in the next cell,
+  so that double-clicking the cell does not show it.
 - Every copy of the check_number cell is the one from Lab01, and every check
   reports an unsolved task in a fresh kernel.
 
@@ -205,6 +208,14 @@ def test_lab_notebook_starts_with_text_and_has_no_empty_text_cells(path):
     cells = read(path).cells
     assert cells[0].cell_type == "markdown"
     assert [cell.id for cell in cells if cell.cell_type == "markdown" and not cell.source.strip()] == []
+
+
+@pytest.mark.parametrize("path", lab_notebooks(), ids=name)
+def test_lab_cells_for_student_answers_hold_no_model_answer(path):
+    answer_cells = [
+        cell for cell in read(path).cells if cell.cell_type == "markdown" and cell.source.rstrip().endswith("\n---")
+    ]
+    assert [cell.id for cell in answer_cells if "<details>" in cell.source] == []
 
 
 @pytest.mark.parametrize("path", lab_notebooks(), ids=name)
