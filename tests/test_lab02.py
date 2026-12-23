@@ -244,7 +244,7 @@ def test_lab02_expected_results_follow_from_the_tasks(table):
 
 def test_lab02_b4_answer_and_part_c_numbers_match_the_data(table):
     notebook = read(LAB02)
-    answer = text(notebook, "comparison-interpretation")
+    answer = text(notebook, "comparison-answer")
     lure_proportion = (table["lures_recalled"] / 20).mean()
     studied_proportion = (table["studied_recalled"] / 160).mean()
     assert f"ok. {polish(100 * lure_proportion, 1)}% z 20 przynęt i ok. {polish(100 * studied_proportion, 1)}% ze 160 słów" in answer
