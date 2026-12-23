@@ -103,9 +103,18 @@ def test_lab03_missing_values_match_the_data(table, notebook):
     assert (missing["correct"] == 0).all(), "the text says every trial without a time is recorded as incorrect"
     assert table["rt_ms"].dropna().max() < 7500, "the text says every unknown time would be longer than every recorded one"
     recorded = table["rt_ms"].count()
+    assert f"Tabela ma {len(table)} wiersze, a w {len(missing)} z nich brakuje czasu" in interpretation
     assert f"5184 − 91 = {recorded} czasów" in interpretation and len(table) - len(missing) == recorded
-    assert f"wynosi ok. {polish(table['rt_ms'].mean(), 1)} ms" in interpretation
-    assert table["rt_ms"].mean() == pytest.approx(table["rt_ms"].sum() / recorded)
+    mean = table["rt_ms"].mean()
+    assert mean == pytest.approx(table["rt_ms"].sum() / recorded)
+    assert float(printed_text(notebook, "rt-mean-code")) == pytest.approx(mean, abs=1e-9)
+    assert f"Pojawi się liczba bliska {polish(mean, 1)}." in interpretation
+    mean_text = text(notebook, "rt-mean-interpretation")
+    assert f"Średnia wynosi ok. {polish(mean, 1)} ms, czyli ok. {polish(mean / 1000, 1)} s" in mean_text
+    assert f"bez komunikatu o pominięciu {len(missing)} braków" in mean_text
+    errors = table.loc[table["correct"] == 0, "rt_ms"]
+    assert errors.notna().any(), "the text says the mean includes the times of incorrect responses"
+    assert table.loc[table["correct"] == 1, "rt_ms"].mean() != pytest.approx(mean, abs=0.05)
 
 
 def test_lab03_accuracy_and_row_selection_match_the_data(table, notebook):
