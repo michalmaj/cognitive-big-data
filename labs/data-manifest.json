@@ -79,6 +79,84 @@
       "source": "https://doi.org/10.6084/m9.figshare.1045385.v13",
       "prepared_from": null,
       "prepared_by": null
+    },
+    {
+      "lab": "lab04",
+      "path": "labs/lab04/data/estimates.csv",
+      "location": "repository",
+      "bytes": 6899,
+      "sha256": "f202f5e7bade0632209b089fb21f8f42385d06455b45ba77a534391addefda25",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.c.4064342.v2",
+      "prepared_from": null,
+      "prepared_by": "scripts/prepare_lab04_estimates.py"
+    },
+    {
+      "lab": "lab04",
+      "path": "labs/lab04/data/raw/rsif20180130_si_002.txt",
+      "location": "repository",
+      "bytes": 1294,
+      "sha256": "fd2b159287fb1d46e16cc4f1bf59f5ed76a97841644659b30a26cef62a2e2b79",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.6120671.v2",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab04",
+      "path": "labs/lab04/data/raw/rsif20180130_si_003.csv",
+      "location": "repository",
+      "bytes": 114,
+      "sha256": "ab0bf5cfead93e6114a3e1d0ebbb2402c4a8afb6f9f412e91022b7d0ab2ab12c",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.6120680.v2",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab04",
+      "path": "labs/lab04/data/raw/rsif20180130_si_004.csv",
+      "location": "repository",
+      "bytes": 191,
+      "sha256": "e88c9f6e2c4f518d93c2d5439dbb1c940fcc2b916a19f83c1135923f18d54b3f",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.6120674.v2",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab04",
+      "path": "labs/lab04/data/raw/rsif20180130_si_006.csv",
+      "location": "repository",
+      "bytes": 348,
+      "sha256": "796d987ad7a9719a12b20931e83f9892299bb64271a5538fcf7d7f1ff15b95d2",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.6120665.v2",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab04",
+      "path": "labs/lab04/data/raw/rsif20180130_si_007.csv",
+      "location": "repository",
+      "bytes": 309,
+      "sha256": "0688057a3e03324142278c756113a8004eb97f6d04b07d66c651ef1f2c436f4e",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://doi.org/10.6084/m9.figshare.6120677.v2",
+      "prepared_from": null,
+      "prepared_by": null
     }
   ]
 }
