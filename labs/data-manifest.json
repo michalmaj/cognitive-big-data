@@ -157,6 +157,19 @@
       "source": "https://doi.org/10.6084/m9.figshare.6120677.v2",
       "prepared_from": null,
       "prepared_by": null
+    },
+    {
+      "lab": "lab05",
+      "path": "labs/lab05/data/children.csv",
+      "location": "repository",
+      "bytes": 52309,
+      "sha256": "ab194b8a35a88e9ce705750377f956b5687165068b1382d32623558368d75515",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://github.com/langcog/wordbank-datapage/raw/66c669c520122d4947093f366d1cef1c0f3949cd/slices/responses/polish_ws.parquet",
+      "prepared_from": null,
+      "prepared_by": "scripts/prepare_lab05_children.py"
     }
   ]
 }

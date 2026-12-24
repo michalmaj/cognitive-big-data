@@ -555,3 +555,123 @@ def test_lab04_preparation_stops_without_the_published_file(tmp_path):
     assert "SHA-256 differs" in result.stderr
     assert lab04_script().JARS[659]["url"] in result.stderr
     assert not (tmp_path / "estimates.csv").exists()
+
+
+LAB05_SCRIPT = ROOT / "scripts" / "prepare_lab05_children.py"
+LAB05_DATA = ROOT / "labs" / "lab05" / "data"
+
+
+def lab05_script():
+    """The Lab05 preparation script as a module (scripts/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("prepare_lab05_children", LAB05_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_lab05_children_table():
+    script = lab05_script()
+    table = pd.read_csv(LAB05_DATA / "children.csv")
+    assert list(table.columns) == script.COLUMNS == ["age", "sex", "birth_order", "words"]
+    assert len(table) == script.FORMS
+    assert table["age"].dtype == "int64" and sorted(table["age"].unique()) == list(range(18, 37))
+    assert set(table["sex"]) == {"female", "male"}
+    assert set(table["birth_order"].dropna()) == set(script.BIRTH_ORDER.values()) == {"first", "second", "third_or_later"}
+    assert table.drop(columns="birth_order").notna().all().all()
+    assert table["words"].dtype == "int64" and table["words"].between(0, script.WORDS).all()
+
+
+def test_lab05_notes_match_the_data_and_the_script():
+    script = lab05_script()
+    table = pd.read_csv(LAB05_DATA / "children.csv")
+    notes = (LAB05_DATA / "DATASET.md").read_text(encoding="utf-8")
+    assert f"W pliku jest {len(table)} wierszy z danymi" in notes
+    sex = table["sex"].value_counts()
+    assert f"`female` ({sex['female']} dzieci), `male` ({sex['male']})" in notes
+    order = table["birth_order"].value_counts()
+    missing = table["birth_order"].isna().sum()
+    assert f"`first` ({order['first']} dzieci), `second` ({order['second']}), `third_or_later` ({order['third_or_later']}); puste pole u {missing} dzieci" in notes
+    assert f"U {missing} dzieci nie ma informacji o kolejności urodzenia." in notes
+    sizes = table["age"].value_counts()
+    assert f"liczby całkowite od 18 do 36 ({table['age'].nunique()} wartości); w każdym wieku od {sizes.min()} do {sizes.max()} dzieci" in notes
+    assert f"liczby całkowite od {table['words'].min()} do {table['words'].max()}" in notes and table["words"].max() == script.WORDS
+    assert f"{script.FORMS} formularzy po {script.WORDS} słów" in notes and f"listę {script.WORDS} słów" in notes
+    assert script.NORMING == {True: 2297, False: 289} and sum(script.NORMING.values()) == script.FORMS
+    assert "2297 formularzy jako należące do próby normalizacyjnej" in notes and "a 289 jako spoza niej" in notes
+    assert [name for name, value in script.BIRTH_ORDER.items() if value == "third_or_later"][-1] == "Ninth"
+    assert "aż do dziewiątego" in notes and "od `First` do `Ninth`" in notes
+    per_month = table[table["birth_order"] == "third_or_later"].groupby("age").size()
+    assert len(per_month) == table["age"].nunique()
+    assert f"liczy w jednym miesiącu wieku od {per_month.min()} do {per_month.max()} dzieci" in notes
+    original = script.ORIGINAL
+    assert original["url"] in notes and f"`{original['sha256']}`" in notes
+    assert f"{original['bytes']:,} B".replace(",", " ") in notes
+    entry = next(entry for entry in entries() if entry["path"] == "labs/lab05/data/children.csv")
+    assert entry["source"] == original["url"] and entry["prepared_by"] == f"scripts/{LAB05_SCRIPT.name}"
+    assert f"uv run --locked python scripts/{LAB05_SCRIPT.name} --data" in notes
+
+
+def lab05_answers():
+    """Answers in the format of polish_ws.parquet: three forms of two words, the forms out of order."""
+    return pd.DataFrame(
+        {
+            "data_id": [3, 3, 1, 1, 2, 2],
+            "item_id": ["item_1", "item_2"] * 3,
+            "age": [20, 20, 18, 18, 36, 36],
+            "sex": ["Female", "Female", "Male", "Male", "Female", "Female"],
+            "birth_order": ["Third", "Third", "First", "First", None, None],
+            "produces": [True, False, True, True, False, False],
+            "is_norming": [True, True, True, True, False, False],
+        }
+    )
+
+
+def test_lab05_preparation_counts_words_per_form():
+    """The script runs in CI without the original file, on answers in its format."""
+    script = lab05_script()
+    text = script.prepare(lab05_answers(), forms=3, words=2, norming={True: 2, False: 1})
+    assert text == "age,sex,birth_order,words\n18,male,first,2\n36,female,,0\n20,female,third_or_later,1\n"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda answers: answers.drop(columns="is_norming"), "no columns"),
+        (lambda answers: answers.assign(produces=[True, False, None, True, False, False]), "only True or False"),
+        (lambda answers: answers.drop(index=3), "exactly one answer for each of the 2 words"),
+        (lambda answers: answers.assign(item_id=["item_1", "item_2", "item_1", "item_1", "item_1", "item_2"]), "exactly one answer"),
+        (lambda answers: answers.assign(age=[20, 21, 18, 18, 36, 36]), "column age differs"),
+        (lambda answers: answers.assign(is_norming=[True] * 6), "norming sample"),
+        (lambda answers: answers.assign(sex=["Female", "Female", "Other", "Other", "Female", "Female"]), "unexpected values"),
+    ],
+)
+def test_lab05_preparation_stops_at_unexpected_answers(change, message):
+    script = lab05_script()
+    with pytest.raises(ValueError, match=message):
+        script.prepare(change(lab05_answers()), forms=3, words=2, norming={True: 2, False: 1})
+    with pytest.raises(ValueError, match="expected 4 forms"):
+        script.prepare(lab05_answers(), forms=4, words=2, norming={True: 2, False: 1})
+
+
+def test_lab05_preparation_stops_without_the_published_file(tmp_path):
+    missing = subprocess.run(
+        [sys.executable, str(LAB05_SCRIPT), "--output", str(tmp_path / "children.csv")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert missing.returncode != 0 and "file not found" in missing.stderr
+    wrong = tmp_path / "polish_ws.parquet"
+    wrong.write_bytes(b"not the file")
+    result = subprocess.run(
+        [sys.executable, str(LAB05_SCRIPT), "--data", str(wrong), "--output", str(tmp_path / "children.csv")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode != 0
+    assert "SHA-256 differs" in result.stderr
+    assert lab05_script().ORIGINAL["url"] in result.stderr
+    assert not (tmp_path / "children.csv").exists()
