@@ -6,12 +6,16 @@ each entry describes one data file:
 - lab: the lab folder, e.g. "lab01";
 - path: where the file is in the course folder, relative to the repository
   root, with forward slashes;
-- location: "repository" for a file stored in this repository, otherwise the
-  https URL to download it from;
+- location: "repository" for a file stored in this repository; the https URL
+  to download it from, for a file that a lab downloads to the student's
+  computer; or "local" for a file that a lab makes on the student's computer
+  from another file listed here. Files that are not stored in the repository
+  are ignored by Git, so that they are never committed;
 - bytes, sha256: size and SHA-256 checksum of the file as stored or downloaded;
 - unpack: "none", "zip", "gzip" or "tar.gz"; unpack_to: the folder to unpack
   into, or null when unpack is "none";
-- license: SPDX identifier of the data licence;
+- license: SPDX identifier of the data licence, or NOASSERTION when the
+  repository states no licence for the data (the lab's DATASET.md says why);
 - source: where the original data comes from (URL or DOI);
 - prepared_from, prepared_by: for a file made from another data file listed
   here, that file and the script that makes it. Such a script accepts
@@ -21,10 +25,18 @@ each entry describes one data file:
   original files that this repository does not store (for example because
   they are larger than 1 MB), prepared_from is null and prepared_by names the
   script; the lab's DATASET.md says where to download the original files and
-  gives their checksums. For an original file, both are null.
+  gives their checksums. For a file with location "local", prepared_by is the
+  module that the lab notebook runs to make it. For an original file, both
+  are null.
 
 Files stored in the repository stay small: at most 1 MB each and 10 MB in
-total, so the repository and its history stay light.
+total, so the repository and its history stay light. Every lab data folder
+has DATASET.md; a lab whose data files are stored in the repository also
+has the data licence in LICENSE.
+
+Files that a lab downloads or makes on the student's computer are checked
+against the manifest only where they exist, e.g. after running the lab;
+CI does not download them.
 """
 
 import hashlib
@@ -80,7 +92,9 @@ def test_manifest_format():
         assert list(entry) == FIELDS, entry["path"]
         assert re.fullmatch(r"lab\d\d", entry["lab"]), entry
         assert entry["path"].startswith(f"labs/{entry['lab']}/data/"), entry
-        assert entry["location"] == "repository" or entry["location"].startswith("https://")
+        assert entry["location"] in ("repository", "local") or entry["location"].startswith("https://")
+        if entry["location"] == "local":
+            assert entry["prepared_from"] and entry["prepared_by"], entry
         assert isinstance(entry["bytes"], int) and entry["bytes"] > 0
         assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
         assert entry["unpack"] in UNPACK
@@ -121,7 +135,32 @@ def test_every_data_file_is_in_the_manifest():
 def test_lab_data_folder_has_notes_and_licence(lab):
     folder = ROOT / "labs" / lab / "data"
     assert (folder / "DATASET.md").is_file()
-    assert (folder / "LICENSE").is_file()
+    stored = [entry for entry in in_repository() if entry["lab"] == lab]
+    assert (folder / "LICENSE").is_file() == bool(stored), "LICENSE goes with data stored in the repository"
+
+
+def not_in_repository():
+    return [entry for entry in entries() if entry["location"] != "repository"]
+
+
+def ignored_by_git(path):
+    return subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=ROOT).returncode == 0
+
+
+@pytest.mark.parametrize("entry", not_in_repository(), ids=lambda entry: entry["path"])
+def test_downloaded_and_local_files_are_ignored_by_git(entry):
+    assert ignored_by_git(entry["path"])
+    assert ignored_by_git(entry["path"] + ".part"), "an unfinished download is not committed either"
+    assert not ignored_by_git(str(Path(entry["path"]).parent / "DATASET.md"))
+
+
+@pytest.mark.parametrize("entry", not_in_repository(), ids=lambda entry: entry["path"])
+def test_downloaded_and_local_files_match_manifest_where_they_exist(entry):
+    path = ROOT / entry["path"]
+    if not path.exists():
+        pytest.skip(f"{entry['path']} is made on the student's computer by the lab; it is not here")
+    assert path.stat().st_size == entry["bytes"]
+    assert sha256(path) == entry["sha256"]
 
 
 def prepared_entries():
@@ -675,3 +714,105 @@ def test_lab05_preparation_stops_without_the_published_file(tmp_path):
     assert "SHA-256 differs" in result.stderr
     assert lab05_script().ORIGINAL["url"] in result.stderr
     assert not (tmp_path / "children.csv").exists()
+
+
+LAB06_DATA = ROOT / "labs" / "lab06" / "data"
+LAB06_MODULE = ROOT / "labs" / "lab06" / "words_data.py"
+
+
+def lab06_module():
+    """labs/lab06/words_data.py, which the Lab06 notebook runs to download and prepare the data."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("words_data", LAB06_MODULE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def lab06_entries():
+    return {Path(entry["path"]).name: entry for entry in entries() if entry["lab"] == "lab06"}
+
+
+def lab06_table():
+    """words.csv as the notebook makes it; the test is skipped where it has not been made (e.g. in CI)."""
+    path = LAB06_DATA / "words.csv"
+    if not path.exists():
+        pytest.skip("labs/lab06/data/words.csv is made by the Lab06 notebook; it is not in the repository")
+    assert sha256(path) == lab06_module().WORDS_SHA256, "words.csv differs from the table the notebook makes"
+    return pd.read_csv(path)
+
+
+def test_lab06_manifest_matches_the_data_module():
+    module = lab06_module()
+    sheet, words = lab06_entries()[module.SHEET_NAME], lab06_entries()[module.WORDS_NAME]
+    assert list(lab06_entries()) == [module.SHEET_NAME, module.WORDS_NAME]
+    assert (sheet["location"], sheet["bytes"], sheet["sha256"]) == (module.SHEET_URL, module.SHEET_BYTES, module.SHEET_SHA256)
+    assert (words["location"], words["bytes"], words["sha256"]) == ("local", module.WORDS_BYTES, module.WORDS_SHA256)
+    assert words["prepared_from"] == sheet["path"] and words["prepared_by"] == "labs/lab06/words_data.py"
+    assert sheet["license"] == words["license"] == "NOASSERTION"
+    assert sheet["source"] == words["source"] == "https://doi.org/10.3389/fpsyg.2021.707540.s001"
+    assert module.SHEET_URL == "https://ndownloader.figshare.com/files/30470925" and module.SHEET_PAGE.endswith("/16451367")
+
+
+def test_lab06_notes_match_the_data_module_and_the_manifest():
+    module = lab06_module()
+    notes = (LAB06_DATA / "DATASET.md").read_text(encoding="utf-8")
+    assert "**Repozytorium kursu nie zawiera i nie rozpowszechnia kopii tego zbioru**" in notes
+    assert "nie przypisujemy danym żadnej licencji" in notes and "`NOASSERTION`" in notes
+    assert "nie udostępnia ich także w wydaniach (GitHub Releases)" in notes
+    assert "Ten opis nie jest licencją ani zgodą na dalsze rozpowszechnianie" in notes
+    assert "Kamil K. Imbir, Wydział Psychologii, Uniwersytet Warszawski" in notes
+    for doi in ["10.3389/fpsyg.2016.01081", "10.3389/fpsyg.2021.707540", "10.3389/fpsyg.2021.707540.s001"]:
+        assert f"<https://doi.org/{doi}>" in notes
+    assert f"<{module.SHEET_URL}>" in notes and f"<{module.SHEET_PAGE}>" in notes
+    for entry in lab06_entries().values():
+        name = Path(entry["path"]).name
+        row = next(line for line in notes.splitlines() if line.startswith(f"| `{name}` |"))
+        assert row.endswith(f"| {entry['bytes']:,} B | `{entry['sha256']}` |".replace(",", " ")), name
+    assert "[`labs/lab06/words_data.py`](../words_data.py)" in notes
+    assert f"zmienia nazwę na `{module.SHEET_NAME}`" in notes and "z końcówką `.part`" in notes
+    assert f"Lista {module.WORDS} słów" in notes and "od 1 do 9, a dla wieku nabycia od 3 do 18" in notes
+    assert set(module.SCALE.values()) == {(1, 9), (3, 18)} and module.SCALE["age_of_acquisition"] == (3, 18)
+    means = f"{module.WORDS * len(module.MEANS):,}".replace(",", " ")
+    assert f"z {means} średnich w arkuszu" in notes
+
+
+def test_lab06_words_table():
+    module = lab06_module()
+    table = lab06_table()
+    assert list(table.columns) == module.COLUMNS
+    assert len(table) == module.WORDS and table["word_pl"].is_unique
+    assert table.notna().all().all()
+    assert set(module.ADDED_BY_CORRIGENDUM) <= set(table["word_pl"])
+    for column in ["word_pl", "word_en"]:
+        assert (table[column] == table[column].str.strip()).all()
+    for column, (low, high) in module.SCALE.items():
+        assert table[column].dtype == "float64" and table[column].between(low, high).all()
+    written = pd.read_csv(LAB06_DATA / "words.csv", dtype=str)
+    assert written[list(module.SCALE)].apply(lambda column: column.str.fullmatch(r"\d+\.\d\d")).all().all()
+
+
+def polish_number(value):
+    return f"{value:.2f}".replace(".", ",")
+
+
+def test_lab06_notes_match_the_data():
+    table = lab06_table()
+    notes = (LAB06_DATA / "DATASET.md").read_text(encoding="utf-8")
+    assert f"W pliku jest {len(table)} wierszy z danymi" in notes
+    rows = {line.split("|")[1].strip(): line for line in notes.splitlines() if line.startswith("| `")}
+    longer = table["word_pl"].str.contains(" ").sum()
+    assert f"| {table['word_pl'].nunique()} różnych; {longer} wyrażenia mają więcej niż jedno słowo |" in rows["`word_pl`"]
+    assert f"| {table['word_en'].nunique()} różnych;" in rows["`word_en`"]
+    for column in lab06_module().SCALE:
+        low, high = table[column].min(), table[column].max()
+        assert rows[f"`{column}`"].endswith(f"| od {polish_number(low)} do {polish_number(high)} |")
+    stripped = ["blef", "Bośnia", "cisnąć się", "ćwiczenie", "godny podziwu", "huśtać", "narkotyczny", "ustawiony w szyku"]
+    assert f"ma je {len(stripped)} słów polskich (" + ", ".join(f"„{word}”" for word in stripped) + ")" in notes
+    assert set(stripped) <= set(table["word_pl"])
+    words = table.set_index("word_pl")
+    spoon, hope = words.loc["łyżka"], words.loc["nadzieja"]
+    assert f"„łyżka” ma `concreteness` {polish_number(spoon['concreteness'])} i `imageability` {polish_number(spoon['imageability'])}" in notes
+    assert f"„nadzieja” {polish_number(hope['concreteness'])} i {polish_number(hope['imageability'])}" in notes
+    assert spoon["concreteness"] == table["concreteness"].min()
