@@ -4,7 +4,7 @@ Materiały do laboratoriów z przetwarzania dużych zbiorów danych dla student�
 
 Każde laboratorium zaczyna się od pytania z badań nad poznaniem i odpowiada na nie na rzeczywistych, otwartych danych z badań naukowych. Kurs prowadzi krok po kroku: od pierwszego wczytania małej tabeli do zapytań na milionach wierszy, formatów kolumnowych i języka SQL.
 
-> **Stan:** materiały są w przygotowaniu. Dostępne są Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab), Lab01 (efekt Stroopa), Lab02 (fałszywe wspomnienia), Lab03 (rotacja umysłowa), Lab04 (mądrość tłumu) i Lab05 (słownictwo małych dzieci); kolejne laboratoria powstają.
+> **Stan:** materiały są w przygotowaniu. Dostępne są Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab), Lab01 (efekt Stroopa), Lab02 (fałszywe wspomnienia), Lab03 (rotacja umysłowa), Lab04 (mądrość tłumu), Lab05 (słownictwo małych dzieci) i Lab06 (emocje w ocenach słów); kolejne laboratoria powstają.
 
 ## Dla kogo
 
@@ -13,7 +13,7 @@ Materiały są pisane dla osób, które nie programowały i nie korzystały z te
 ## Czego potrzebujesz
 
 - Komputer z systemem **Windows** albo **Linux** na typowym procesorze PC (x86-64). macOS i Windows na procesorach ARM nie są oficjalnie wspierane.
-- Połączenie z internetem przy pierwszym przygotowaniu komputera. Pobierane są wtedy Python i potrzebne pakiety. Później materiały działają bez internetu.
+- Połączenie z internetem przy pierwszym przygotowaniu komputera. Pobierane są wtedy Python i potrzebne pakiety. Później materiały działają bez internetu, z jednym wyjątkiem: Lab06 przy pierwszym uruchomieniu pobiera od wydawcy arkusz z danymi (ok. 3,8 MB).
 - Nie trzeba znać Gita ani samodzielnie instalować Pythona. Środowiskiem zarządza narzędzie [uv](https://docs.astral.sh/uv/).
 
 Instrukcja przygotowania komputera krok po kroku: [Lab00 — Przygotowanie komputera i pierwsze uruchomienie](labs/lab00/README.md).
@@ -33,4 +33,4 @@ Instrukcja przygotowania komputera krok po kroku: [Lab00 — Przygotowanie kompu
 
 - **Kod** (komórki kodu w notebookach, skrypty, testy) — licencja MIT, plik [`LICENSE`](LICENSE).
 - **Autorskie materiały dydaktyczne** (teksty, komórki Markdown w notebookach, instrukcje, ilustracje) — licencja Creative Commons Uznanie autorstwa 4.0 Międzynarodowa (CC BY 4.0), plik [`LICENSE-CC-BY-4.0.txt`](LICENSE-CC-BY-4.0.txt). Przy ponownym wykorzystaniu materiałów podaj autora, źródło i link do licencji oraz zaznacz wprowadzone zmiany, np.: „Michał Maj, *Cognitive Big Data*, https://github.com/michalmaj/cognitive-big-data, CC BY 4.0”.
-- **Dane z zewnętrznych źródeł** mają własne licencje i warunki użycia, opisane w pliku `DATASET.md` w katalogu danych każdego laboratorium. Licencje MIT i CC BY 4.0 tego repozytorium nie obejmują tych danych.
+- **Dane z zewnętrznych źródeł** mają własne licencje i warunki użycia, opisane w pliku `DATASET.md` w katalogu danych każdego laboratorium. Licencje MIT i CC BY 4.0 tego repozytorium nie obejmują tych danych. Danych do Lab06 repozytorium nie zawiera: notebook pobiera je bezpośrednio od wydawcy na komputer osoby, która z niego korzysta (opis w pliku [`labs/lab06/data/DATASET.md`](labs/lab06/data/DATASET.md)).
