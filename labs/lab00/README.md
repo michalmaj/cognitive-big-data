@@ -3,7 +3,7 @@
 Ta instrukcja prowadzi od pobrania materiałów do otwarcia pierwszego notebooka w JupyterLab. Nie wymaga wcześniejszego doświadczenia z terminalem ani z programowaniem.
 
 - **Planowany czas:** ok. 25 minut przygotowania komputera, potem ok. 15 minut ćwiczeń w notebooku [`lab00.ipynb`](lab00.ipynb).
-- **Potrzebne:** komputer z Windows albo Linuksem (procesor x86-64), połączenie z internetem (tylko przy pierwszym przygotowaniu), ok. 1 GB wolnego miejsca na dysku.
+- **Potrzebne:** komputer z Windows albo Linuksem (procesor x86-64), połączenie z internetem (przy pierwszym przygotowaniu komputera, a potem jeszcze raz w Lab06, do pobrania danych), ok. 1 GB wolnego miejsca na dysku.
 - **Kiedy wracać do tej instrukcji:** przy pracy na nowym komputerze lub koncie, po nieobecności na pierwszych zajęciach albo gdy coś przestało działać (sekcja [Typowe problemy](#typowe-problemy)).
 
 Instrukcję czyta się po kolei. Fragmenty różne dla systemów są oznaczone **Windows** i **Linux**: wykonaj tylko te dla swojego systemu.
@@ -33,7 +33,7 @@ Materiały są w jednym archiwum ZIP, czyli pliku, który zawiera wiele spakowan
 2. Kliknij zielony przycisk **Code**, a potem **Download ZIP**.
 3. Przeglądarka zapisze plik `cognitive-big-data-main.zip`, zwykle w katalogu **Pobrane** (ang. *Downloads*).
 
-> Na pierwszych zajęciach pobieramy archiwum w ten sposób. W trakcie semestru materiały będą dostępne także jako archiwum konkretnej wersji kursu. Prowadzący poda, skąd je pobrać.
+> Na pierwszych zajęciach pobieramy archiwum w ten sposób. W trakcie semestru materiały będą dostępne także jako archiwum konkretnej wersji kursu. Osoba prowadząca zajęcia poda, skąd je pobrać.
 
 ## 2. Rozpakowanie archiwum
 
@@ -253,9 +253,10 @@ Jeśli któryś warunek nie jest spełniony, np. na innym komputerze, na innym k
 | Przeglądarka nie otworzyła JupyterLab | Ustawienia systemu lub przeglądarki | Skopiuj adres z terminala (punkt 7). |
 | W notebooku nie działa uruchamianie kodu | Nie wybrano jądra albo wybrano złe | W menu **Kernel → Change Kernel…** wybierz **Python 3 (ipykernel)**. |
 | JupyterLab przestał reagować po zamknięciu terminala | Zamknięcie terminala wyłącza JupyterLab | Uruchom JupyterLab ponownie (punkt 9). Niezapisane zmiany mogą przepaść. |
-| Brakuje katalogu `labs` albo plików z danymi | Zły katalog albo niepełne rozpakowanie | Sprawdź, czy jesteś w katalogu kursu (punkt 4). W razie potrzeby rozpakuj archiwum ponownie. |
+| Brakuje katalogu `labs` albo plików z danymi, które są w materiałach kursu | Zły katalog albo niepełne rozpakowanie | Sprawdź, czy jesteś w katalogu kursu (punkt 4). W razie potrzeby rozpakuj archiwum ponownie. |
+| W Lab06 brakuje plików z danymi albo ich wczytanie kończy się błędem `FileNotFoundError` | Danych do Lab06 nie ma w materiałach kursu: notebook Lab06 pobiera je za twoją zgodą przy pierwszym uruchomieniu | Ponowne rozpakowanie archiwum nie pomoże. W notebooku [Lab06](../lab06/lab06.ipynb) uruchom komórkę z sekcji „Przygotowanie danych” i postępuj według jej komunikatu. |
 
-Jeśli problem nie znika, skopiuj komunikat z terminala (zaznacz go myszą i skopiuj) i pokaż go prowadzącemu.
+Jeśli problem nie znika, skopiuj komunikat z terminala (zaznacz go myszą i skopiuj) i pokaż go osobie prowadzącej zajęcia.
 
 ## Założenia, których jeszcze nie sprawdzono na komputerach pracowni
 
@@ -268,5 +269,6 @@ Instrukcję przygotowano na podstawie dokumentacji uv i JupyterLab oraz automaty
 - na Linuksie jest dostępny `curl` albo `wget`;
 - instalacja uv bez uprawnień administratora działa na kontach studenckich;
 - rozmiar pobierania (ok. 170 MB / 230 MB) i miejsce na dysku (ok. 1 GB): oszacowane z pliku `uv.lock` i zmierzone na innym systemie;
+- sieć uczelni pozwala notebookowi Lab06 pobrać z serwisu Figshare arkusz z danymi (ok. 3,8 MB), także gdy pobiera go jednocześnie cała grupa;
 - zachowanie Ctrl+C na Windows (opisane na podstawie kodu źródłowego JupyterLab);
 - pliki w katalogu domowym zostają na komputerze do kolejnych zajęć.
