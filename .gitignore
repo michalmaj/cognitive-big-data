@@ -10,6 +10,11 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
+# --- Dane Lab06: notebook pobiera arkusz od wydawcy i tworzy z niego tabelę na komputerze, ---
+# --- więc repozytorium ich nie zawiera; w katalogu zostaje tylko opis danych ---
+/labs/lab06/data/*
+!/labs/lab06/data/DATASET.md
+
 # --- Jupyter ---
 **/.ipynb_checkpoints/
 

@@ -3,10 +3,13 @@
 import ast
 import functools
 import subprocess
+import tempfile
 from pathlib import Path
 
 import nbformat
 from nbclient import NotebookClient
+
+import lab06_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 LABS = ROOT / "labs"
@@ -17,6 +20,7 @@ LAB02 = LABS / "lab02" / "lab02.ipynb"
 LAB03 = LABS / "lab03" / "lab03.ipynb"
 LAB04 = LABS / "lab04" / "lab04.ipynb"
 LAB05 = LABS / "lab05" / "lab05.ipynb"
+LAB06 = LABS / "lab06" / "lab06.ipynb"
 
 
 def notebooks_in(folder):
@@ -53,15 +57,43 @@ def read(path):
 
 @functools.cache
 def executed(path):
-    """Run a notebook in a fresh kernel in its own folder; the file is not changed."""
-    notebook = read(path)
+    """Run a notebook in a fresh kernel in its own folder; the file is not changed.
+
+    Lab06 works on data that its first cells download and prepare; the
+    repository does not hold them. Where they have not been prepared (e.g. in
+    CI), Lab06 runs on synthetic data instead: in a copy of its folder, with
+    spaces and Polish letters in the path, holding a synthetic spreadsheet
+    (lab06_tools). A first cell, removed from the result, makes that sheet the
+    expected one; the preparation cell then makes words.csv from it, without
+    a question and without the network, as on a computer where the data are
+    already there.
+    """
+    if path == LAB06 and not lab06_tools.LAB06_WORDS.exists():
+        return executed_on_synthetic_lab06_data(path)
+    return run(read(path), path.parent)
+
+
+def run(notebook, folder):
     client = NotebookClient(
         notebook,
         timeout=600,
         kernel_name="python3",
-        resources={"metadata": {"path": str(path.parent)}},
+        resources={"metadata": {"path": str(folder)}},
     )
     client.execute()  # raises CellExecutionError if any cell fails
+    return notebook
+
+
+def executed_on_synthetic_lab06_data(path):
+    sheet, _, settings = lab06_tools.synthetic_data()
+    notebook = read(path)
+    unreachable = {"SHEET_URL": "http://127.0.0.1:9/no-network-in-this-run"}
+    notebook.cells.insert(0, nbformat.v4.new_code_cell(lab06_tools.settings_code(settings | unreachable)))
+    with tempfile.TemporaryDirectory() as folder:
+        lab = lab06_tools.course_copy(Path(folder))
+        (lab / "data" / lab06_tools.words_data().SHEET_NAME).write_bytes(sheet)
+        run(notebook, lab)
+    del notebook.cells[0]
     return notebook
 
 

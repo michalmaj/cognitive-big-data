@@ -1,5 +1,5 @@
 {
-  "about": "Data files used by the labs, with sizes and SHA-256 checksums. 'location' is 'repository' for files stored in this repository, or the URL to download the file from. The format is checked by tests/test_data.py.",
+  "about": "Data files used by the labs, with sizes and SHA-256 checksums. 'location' is 'repository' for files stored in this repository, the URL to download the file from for files that the lab downloads to the student's computer, or 'local' for files that the lab makes on the student's computer from another file listed here. The format is checked by tests/test_data.py.",
   "format": 1,
   "files": [
     {
@@ -170,6 +170,32 @@
       "source": "https://github.com/langcog/wordbank-datapage/raw/66c669c520122d4947093f366d1cef1c0f3949cd/slices/responses/polish_ws.parquet",
       "prepared_from": null,
       "prepared_by": "scripts/prepare_lab05_children.py"
+    },
+    {
+      "lab": "lab06",
+      "path": "labs/lab06/data/Data_Sheet_1.XLSX",
+      "location": "https://ndownloader.figshare.com/files/30470925",
+      "bytes": 3801150,
+      "sha256": "04d18f0e36fc2fad5fa5322896853a4dca25b53424158b138634a35335f806c9",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "NOASSERTION",
+      "source": "https://doi.org/10.3389/fpsyg.2021.707540.s001",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab06",
+      "path": "labs/lab06/data/words.csv",
+      "location": "local",
+      "bytes": 282363,
+      "sha256": "e6dca6727df078b125b822bed85c4b146e0add464c364bd705f9e8740d15a234",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "NOASSERTION",
+      "source": "https://doi.org/10.3389/fpsyg.2021.707540.s001",
+      "prepared_from": "labs/lab06/data/Data_Sheet_1.XLSX",
+      "prepared_by": "labs/lab06/words_data.py"
     }
   ]
 }
