@@ -189,6 +189,9 @@ def test_lab06_data_preparation_says_what_happens_and_what_to_do():
     assert "Jeśli uruchomisz cały notebook naraz, zatrzyma się na tym pytaniu" in preparation
     assert "**sumę kontrolną**" in preparation
     assert "Nie udostępniaj ich dalej" in preparation and "`data/DATASET.md`" in preparation
+    assert "Komórka wyświetli komunikat z opisem przeszkody i z tym, co zrobić dalej." in preparation
+    assert "Jeśli to nie pomoże albo komunikat odsyła do przeglądarki, pobierz arkusz w przeglądarce." in preparation
+    assert "Najczęściej" not in preparation, "the text does not guess which problem is the most common"
     assert f"Kliknij adres <{data.SHEET_URL}>" in preparation and "przeciągnij do niego pobrany plik" in preparation
     assert f"otwórz [stronę arkusza]({data.SHEET_PAGE}) i kliknij na niej Download" in preparation
     assert "Nazwy pliku nie trzeba zmieniać" in preparation and "`words_data.py`" in preparation
