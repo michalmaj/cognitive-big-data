@@ -19,6 +19,10 @@ What is checked:
 - no network, an error of the server, a broken or stopped download, a file
   of another size or checksum: no file is kept that a later run could take
   for the data, and the next run downloads again;
+- an HTTPS server on this computer whose certificate cannot be verified
+  (tests/lab06_test_certificate.pem): the download stops with its own
+  message, which sends the student to the browser and keeps the technical
+  details for the person running the class; certificate checks stay on;
 - words.csv is written only when it is the expected table;
 - the spreadsheet reader and the rules that make words.csv from its rows;
 - in a real kernel, input() shows the question, and an error shows only the
@@ -29,10 +33,13 @@ import hashlib
 import io
 import json
 import socket
+import ssl
 import threading
 import time
+import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -41,6 +48,8 @@ from lab06_tools import LAB06_FOLDER, MODULE, course_copy, settings_code, synthe
 # The addresses that the messages give for downloading the sheet by hand (the tests change SHEET_URL).
 FIGSHARE_URL = words_data().SHEET_URL
 FIGSHARE_PAGE = words_data().SHEET_PAGE
+# A self-signed certificate and its key, for 127.0.0.1; made only for these tests.
+TEST_CERTIFICATE = Path(__file__).with_name("lab06_test_certificate.pem")
 
 
 class Server(ThreadingHTTPServer):
@@ -53,8 +62,8 @@ class Server(ThreadingHTTPServer):
         self.answers = []
         self.requests = 0
 
-    def url(self, path="/files/1"):
-        return f"http://127.0.0.1:{self.server_port}{path}"
+    def url(self, path="/files/1", scheme="http"):
+        return f"{scheme}://127.0.0.1:{self.server_port}{path}"
 
 
 class Answer(BaseHTTPRequestHandler):
@@ -88,6 +97,20 @@ class Answer(BaseHTTPRequestHandler):
 @pytest.fixture
 def server():
     running = Server()
+    thread = threading.Thread(target=running.serve_forever, daemon=True)
+    thread.start()
+    yield running
+    running.shutdown()
+    running.server_close()
+
+
+@pytest.fixture
+def https_server():
+    """The same server, answering over HTTPS with a certificate that no certificate authority has signed."""
+    running = Server()
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(TEST_CERTIFICATE)
+    running.socket = context.wrap_socket(running.socket, server_side=True)
     thread = threading.Thread(target=running.serve_forever, daemon=True)
     thread.start()
     yield running
@@ -263,9 +286,9 @@ def page_instead_of_file(module, server):
 @pytest.mark.parametrize(
     "problem, message",
     [
-        (without_network, "brak połączenia z internetem"),
+        (without_network, "Sprawdź, czy komputer ma połączenie z internetem"),
         (server_error, "odpowiedział błędem 503"),
-        (no_answer, "brak połączenia z internetem"),
+        (no_answer, "Sprawdź, czy komputer ma połączenie z internetem"),
         (broken_connection, "dotarło tylko"),
         (page_instead_of_file, "Pobieranie zostało przerwane"),
         (different_file, "ma inną sumę kontrolną"),
@@ -303,6 +326,63 @@ def test_a_download_stopped_by_the_user_keeps_no_file(module, data, folder, monk
     with pytest.raises(module.DataNotReady, match="Pobieranie przerwano"):
         module.prepare_data(folder, ask=answers("tak"))
     assert files_in(folder) == ["DATASET.md"]
+
+
+def before_manual(message):
+    """The part of a message above the description of the manual download."""
+    return message.split("Jak pobrać arkusz samodzielnie:")[0]
+
+
+def test_a_network_error_says_what_to_do_without_naming_a_cause(module, folder):
+    without_network(module, None)
+    with pytest.raises(module.DataNotReady) as failed:
+        module.prepare_data(folder, ask=answers("tak"))
+    message = str(failed.value)
+    assert message.startswith("Nie udało się pobrać arkusza.\n")
+    assert "przyczyna" not in message.lower(), "the message does not guess the cause"
+    assert "certyfikat" not in message.lower()
+    assert "\n\nSzczegóły dla osoby prowadzącej zajęcia: <urlopen error" in message, "the details come last"
+    assert message.index(FIGSHARE_URL) < message.index("Szczegóły dla osoby prowadzącej zajęcia")
+
+
+def test_a_certificate_that_cannot_be_verified_gives_its_own_message(module, data, https_server, folder):
+    https_server.answers = [("file", data[0]), ("file", data[0])]
+    module.SHEET_URL = https_server.url(scheme="https")
+    trusted = ssl.create_default_context(cafile=TEST_CERTIFICATE)
+    with urllib.request.urlopen(module.SHEET_URL, timeout=5, context=trusted) as response:
+        assert response.read() == data[0], "the server works for a client that trusts its certificate"
+
+    with pytest.raises(module.DataNotReady) as failed:
+        module.prepare_data(folder, ask=answers("tak"))
+    message = str(failed.value)
+    student = before_manual(message)
+    assert student.startswith("Arkusza nie pobrano, bo nie udało się potwierdzić certyfikatu bezpieczeństwa serwera")
+    assert "Pobierz arkusz w przeglądarce według opisu niżej" in student
+    assert "Nie trzeba niczego zmieniać w ustawieniach komputera" in student
+    assert "internet" not in student and "ponownie" not in student, "neither the connection nor another run is suggested"
+    assert "przyczyna" not in message.lower(), "the message does not guess the cause"
+    assert FIGSHARE_URL in message and FIGSHARE_PAGE in message, "the message gives the manual download"
+    details = message.split("\n\nSzczegóły dla osoby prowadzącej zajęcia: ")[1]
+    assert "CERTIFICATE_VERIFY_FAILED" in details and module.SHEET_URL in details
+    assert ssl.OPENSSL_VERSION in details and "plik certyfikatów:" in details and "katalog certyfikatów:" in details
+    assert files_in(folder) == ["DATASET.md"], "no partial file is left"
+    assert https_server.requests == 1, "the refused connection never asked for the file"
+
+
+def test_a_certificate_error_that_is_not_wrapped_gets_the_same_message(module, folder, monkeypatch):
+    def refused(url, timeout):
+        raise ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", refused)
+    with pytest.raises(module.DataNotReady, match="nie udało się potwierdzić certyfikatu bezpieczeństwa serwera"):
+        module.prepare_data(folder, ask=answers("tak"))
+    assert files_in(folder) == ["DATASET.md"]
+
+
+def test_the_module_never_turns_off_certificate_checks():
+    source = MODULE.read_text(encoding="utf-8")
+    for setting in ["CERT_NONE", "_create_unverified_context", "check_hostname", "verify_mode", "context="]:
+        assert setting not in source, setting
 
 
 def test_a_part_file_left_by_an_earlier_run_is_not_taken_for_the_data(module, data, server, folder):

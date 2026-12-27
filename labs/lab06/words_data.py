@@ -30,7 +30,11 @@ prepare_data() does, in this order:
 
 When the data cannot be prepared (no answer "tak", no network, a different
 file), it raises DataNotReady with a message in Polish; the error stops
-Run All, and IPython shows only the message, without a traceback.
+Run All, and IPython shows only the message, without a traceback. The
+certificate of the HTTPS server is always checked. A certificate that cannot
+be verified gets its own message, which sends the student to the download in
+a browser, without guessing the cause; the technical details for the person
+running the class come last.
 
 The spreadsheet is read with the standard library (zipfile and
 xml.etree), so the course environment needs no package for Excel files.
@@ -41,6 +45,7 @@ import csv
 import hashlib
 import http.client
 import io
+import ssl
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ElementTree
@@ -174,10 +179,21 @@ def download(url, target, size, checksum):
         received = min(received, size - 1)  # the connection broke before the end of the file
     except (OSError, http.client.HTTPException) as error:
         part.unlink(missing_ok=True)
+        if certificate_not_verified(error):
+            raise DataNotReady(
+                "Arkusza nie pobrano, bo nie udało się potwierdzić certyfikatu bezpieczeństwa serwera, z którego pochodzi plik.\n"
+                "Certyfikat pozwala sprawdzić, że połączenie prowadzi do właściwego serwera. Bez tego potwierdzenia notebook nie pobiera pliku.\n"
+                "Pobierz arkusz w przeglądarce według opisu niżej. Nie trzeba niczego zmieniać w ustawieniach komputera.\n\n"
+                + MANUAL
+                + "\n\nSzczegóły dla osoby prowadzącej zajęcia: nie udało się zweryfikować certyfikatu TLS"
+                f" przy pobieraniu {url} ({error}). {certificate_settings()}"
+            ) from None
         raise DataNotReady(
-            f"Nie udało się pobrać arkusza (szczegóły błędu: {error}).\n"
-            "Najczęstsza przyczyna to brak połączenia z internetem. Sprawdź połączenie i uruchom tę komórkę ponownie.\n"
-            "Jeśli błąd się powtarza, pobierz arkusz samodzielnie.\n\n" + MANUAL
+            "Nie udało się pobrać arkusza.\n"
+            "Sprawdź, czy komputer ma połączenie z internetem, i uruchom tę komórkę ponownie.\n"
+            "Jeśli błąd się powtarza, pobierz arkusz samodzielnie.\n\n"
+            + MANUAL
+            + f"\n\nSzczegóły dla osoby prowadzącej zajęcia: {error}"
         ) from None
     except KeyboardInterrupt:
         part.unlink(missing_ok=True)
@@ -198,6 +214,21 @@ def download(url, target, size, checksum):
             "Uruchom tę komórkę ponownie. Jeśli błąd się powtarza, pobierz arkusz samodzielnie.\n\n" + MANUAL
         )
     replace(part, target)
+
+
+def certificate_not_verified(error):
+    """Whether the download failed because the certificate of the server could not be verified."""
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    return isinstance(reason, ssl.SSLCertVerificationError)
+
+
+def certificate_settings():
+    """Where this Python looks for trusted certificates, for the person running the class."""
+    paths = ssl.get_default_verify_paths()
+    return (
+        f"{ssl.OPENSSL_VERSION}; plik certyfikatów: {paths.cafile or paths.openssl_cafile}; "
+        f"katalog certyfikatów: {paths.capath or paths.openssl_capath}."
+    )
 
 
 def replace(part, target):
