@@ -178,7 +178,7 @@ def test_lab07_data_description_agrees_with_dataset_notes(notebook):
     assert "te same 55 krótkich tekstów, w innej, losowej kolejności" in description and "te same 55 tekstów co w teście uzupełniania, każda w innej, losowej kolejności" in notes
     assert "usunięto z nich fiksacje krótsze niż 80 ms i dłuższe niż 800 ms, czyli ok. 4% danych" in description
     assert "usunięto fiksacje krótsze niż 80 ms i dłuższe niż 800 ms, czyli ok. 4% danych" in notes
-    assert "Wypełniło go 470 innych osób z tej samej uczelni; nikt z osób czytających w nim nie uczestniczył" in description
+    assert "W danych są odpowiedzi 470 innych osób z tej samej uczelni; nikt z osób czytających nie brał udziału w teście" in description
     assert "w normach są odpowiedzi 470 osób" in notes and "Nikt z nich nie brał udziału w teście uzupełniania." in notes
     assert "Każda osoba uzupełniała pięć tekstów" in description and "Każda osoba dostała losowo pięć tekstów." in notes
     assert "dostało od 19 do 43 odpowiedzi, średnio 40" in description and "Każde słowo dostało od 19 do 43 odpowiedzi, średnio 40." in notes
@@ -242,7 +242,7 @@ def test_lab07_tables_shown_match_the_data(words, fixations, notebook):
     description = text(notebook, "tables-description")
     assert "Tabela `fixations` ma 54 860 wierszy i 4 kolumny." in description
     assert fixations[3]["first_fixation_ms"] is None and all(fixations[index]["first_fixation_ms"] for index in [0, 1, 2, 4])
-    assert "W wierszu 3 brakuje czasu pierwszej fiksacji" in description
+    assert "W wierszu o indeksie 3 brakuje czasu pierwszej fiksacji" in description
     assert fixations[-1]["word_id"] is None and fixations[-2]["word_id"] is None and fixations[-3]["word_id"] is not None
     assert "w dwóch ostatnich wierszach — identyfikatora słowa (`NaN`)" in description
     assert fixations[0]["first_fixation_ms"] == 147 and "np. `147.0`" in description
@@ -275,6 +275,8 @@ def test_lab07_one_word_by_hand(words, fixations, notebook):
 def test_lab07_merge_keeps_every_reading(words, fixations, notebook):
     assert printed_text(notebook, "merge-code") == "(54860, 4) (2688, 5) (54860, 8)\n"
     assert "Pojawi się `(54860, 4) (2688, 5) (54860, 8)`." in text(notebook, "merge-definition")
+    unread = set(words) - {row["word_id"] for row in fixations}
+    assert len(unread) == 3 and "Wiersze prawej tabeli bez pary w lewej do wyniku nie trafiają, np. 3 słowa, których nie ma w `fixations`." in text(notebook, "merge-definition")
     assert "54860 rows × 8 columns" in html(notebook, "reading-code")
     result = text(notebook, "merge-result")
     assert "Tabela `reading` ma tyle wierszy co `fixations`, 54 860" in result and "Ma 8 kolumn: 4 z `fixations` i 4 z `words`" in result
@@ -311,6 +313,8 @@ def test_lab07_wrong_key_gives_merge_error_and_many_rows(words, fixations, part_
     interpretation = text(notebook, "wrong-join-key-interpretation")
     assert "„Merge keys are not unique in right dataset; not a many-to-one merge”" in interpretation
     assert "pierwsze powtórzone wartości `word_number`: 2, 3, 4 i dalsze" in interpretation
+    assert not printed.splitlines()[-1].startswith("MergeError"), "the description is not in the last line"
+    assert "ale tym razem opis jest w pierwszym wierszu, a nie w ostatnim" in interpretation
 
     by_hand = sum(positions[words[row["word_id"]]["word_number"]] for row in fixations if row["word_id"] is not None)
     by_hand += sum(row["word_id"] is None for row in fixations)
@@ -355,7 +359,7 @@ def test_lab07_skipped_words_with_a_first_fixation(known, notebook):
     assert "Pojawi się `15466`, a pod nim `(21572, 9) 6106`." in text(notebook, "eye-tracker-data")
     interpretation = text(notebook, "eye-tracker-data-interpretation")
     assert "Wśród 21 572 wierszy z pominięciem 6106 ma jednak ten czas, a 21 572 − 6106 = 15 466" in interpretation
-    assert "- w 6106 pominiętych czytaniach wzrok wrócił do słowa później" in interpretation
+    assert "- w 6106 pominiętych czytaniach pierwsza fiksacja zapisana w danych nastąpiła po powrocie wzroku" in interpretation
     assert "- w 15 466 wierszach w udostępnionych danych nie ma żadnej fiksacji na słowie." in interpretation
 
 
@@ -386,7 +390,9 @@ def test_lab07_word_length_as_a_confounder(words, known, notebook):
 
 def test_lab07_summary_and_limits(notebook):
     assert "Jest to [opis danych](../lab01/lab01.ipynb#cell-id=observation-vs-conclusion) dla 20 osób i 55 tekstów." in text(notebook, "summary")
-    assert "a analizujemy 20 z nich" in text(notebook, "cannot-conclude")
+    cannot = text(notebook, "cannot-conclude")
+    assert "Teksty czytały 84 osoby z jednej amerykańskiej uczelni" in cannot and "a analizujemy 20 z nich; dla pozostałych liczby byłyby nieco inne" in cannot
+    assert "**Czy przewidywalność powoduje pomijanie słów i krótsze fiksacje.**" in cannot
 
 
 def test_lab07_checks_are_for_tasks_b1_and_b3():
@@ -436,6 +442,10 @@ def test_lab07_task_b2_first_fixation(known, part_a):
     people = {group: len({row["participant"] for row in rows}) for group, rows in groups.items()}
     assert distinct == {True: 467, False: 2216} and people == {True: PARTICIPANTS, False: PARTICIPANTS}
     assert "dotyczą 467 różnych słów przewidywalnych i 2216 pozostałych, czytanych przez tych samych 20 osób" in task
+    steps = task.split("<details>")[0]
+    assert "1. W pierwszej komórce poniżej wczytaj matplotlib" in steps and "`import matplotlib.pyplot as plt`" in steps
+    second = task.split("<summary>Wskazówka 2</summary>")[1].split("</details>")[0]
+    assert "median" not in second and "wybraną miarę w grupach" in second, "the hint does not suggest a measure"
 
     times = {group: [row["first_fixation_ms"] for row in rows] for group, rows in groups.items()}
     all_times = [row["first_fixation_ms"] for row in timed]
@@ -447,6 +457,9 @@ def test_lab07_task_b2_first_fixation(known, part_a):
     assert "Dlatego wybieram medianę: 183 ms dla słów przewidywalnych i 196 ms dla pozostałych" in answer
     assert medians[False] - medians[True] == 13
     assert 10 <= means[False] - means[True] < 11 and "mediany różnią się o 13 ms, a średnie o ok. 10 ms" in answer
+    shares = {group: len(groups[group]) / everything[group] for group in [True, False]}
+    assert (round(100 * shares[True]), round(100 * shares[False])) == (55, 75)
+    assert "tylko czytań z fiksacją, których wśród słów przewidywalnych jest mniej (55% wobec 75%)" in answer
     assert (min(all_times), max(all_times)) == (81, 796) and "Wartości leżą między 81 a 796 ms." in answer
     center = statistics.mean(all_times)
     third = sum((value - center) ** 3 for value in all_times)
@@ -503,6 +516,8 @@ def test_lab07_task_b3_four_letter_words(known, part_a):
     people = len({row["participant"] for row in groups[True]})
     assert (len(groups[True]), distinct, people) == (1340, 67, PARTICIPANTS)
     assert "Grupa słów przewidywalnych to 1340 zdarzeń czytania, ale nie 1340 niezależnych obserwacji, tylko 67 różnych słów" in answer
+    causal = text(notebook, "causal-claim-answer")
+    assert "jest mniejsza niż w całym analizowanym zbiorze (ok. 0,09 wobec 0,18), ale nie znika" in causal
 
 
 def test_lab07_part_c_answers_match_the_data(known):
@@ -526,11 +541,16 @@ def test_lab07_part_c_answers_match_the_data(known):
     assert "proporcja pominięć wynosi 0,577 dla słów przewidywalnych i 0,576 dla pozostałych, więc różnicy prawie nie ma (149 i 396 różnych słów)" in answers
     assert (polish(five[0], 3), polish(five[1], 3), polish(five[0] - five[1], 2), five[2], five[3]) == ("0,335", "0,289", "0,05", 30, 271)
     assert "wynosi 0,335 i 0,289, czyli różnica to ok. 0,05 (30 i 271 różnych słów)" in answers
+    four = [row for row in known if row["word_length"] == 4]
+    four_difference = proportion([row for row in four if row["predictable"]]) - proportion([row for row in four if not row["predictable"]])
+    assert polish(four_difference, 2) == "0,09" and "(30 i 271 różnych słów), a wśród czteroliterowych — ok. 0,09" in answers
+    assert "1. Nie. Wśród słów trzyliterowych" in answers and "jest taka sama jak wśród słów czteroliterowych?" in answers
     assert "mniejsza niż 0,18 w całym analizowanym zbiorze" in answers
 
     people = {person: proportion([row for row in known if row["participant"] == person]) for person in range(1, 21)}
     lowest, highest = min(people, key=people.get), max(people, key=people.get)
     assert (lowest, polish(people[lowest], 2), highest, polish(people[highest], 2)) == (18, "0,27", 16, "0,56")
-    assert "od ok. 0,27 (osoba nr 18) do ok. 0,56 (osoba nr 16)" in answers
+    assert "Najniższą proporcję ma osoba nr 18 (ok. 0,27), a najwyższą osoba nr 16 (ok. 0,56)." in answers
     assert polish(people[highest] - people[lowest], 2) == "0,29" and people[highest] - people[lowest] > difference
-    assert "Różnica między tymi dwiema osobami, ok. 0,29, jest większa niż różnica 0,18" in answers
+    assert "Czy różnica między nimi jest większa niż różnica 0,18 między słowami przewidywalnymi a pozostałymi?" in answers
+    assert "Różnica między nimi, ok. 0,29, jest większa niż 0,18, ale jest to różnica między dwiema skrajnymi osobami" in answers

@@ -67,7 +67,7 @@ Puste pole w kolumnie `word_id` oznacza czytanie, któremu nie da się przypisa�
 
 ## Pomiar
 
-Fakty z artykułu Luke'a i Christiansona (2018), opisane własnymi słowami.
+Fakty z artykułu o zbiorze (Luke i Christianson, 2018), opisane własnymi słowami.
 
 **Osoby czytające.** Ruchy oczu zarejestrowano u 84 osób z Brigham Young University (Stany Zjednoczone), dla których amerykański angielski był językiem ojczystym, o prawidłowej albo skorygowanej ostrości wzroku. Za udział dostawały punkty zaliczeniowe w ramach puli osób badanych wydziału psychologii. Nikt z nich nie brał udziału w teście uzupełniania. Artykuł nie podaje wieku ani płci tych osób.
 
@@ -86,7 +86,7 @@ Fakty z artykułu Luke'a i Christiansona (2018), opisane własnymi słowami.
 
 W pełnym zbiorze (84 osoby) wiersze bez czasu pierwszej fiksacji mają zawsze liczbę fiksacji 0. Wiersze z pominięciem i z czasem pierwszej fiksacji mają zawsze `IA_FIRST_FIX_PROGRESSIVE` = 0, czyli pierwsza fiksacja na słowie nastąpiła dopiero po fiksacji na dalszym słowie, po powrocie wzroku. Wiersze bez pominięcia mają zawsze czas pierwszej fiksacji. W `fixations.csv` 6106 pominiętych czytań słów z `words.csv` ma czas pierwszej fiksacji.
 
-**Czyszczenie.** Przed udostępnieniem danych usunięto fiksacje krótsze niż 80 ms i dłuższe niż 800 ms, czyli ok. 4% danych, a inne wartości odstające zostawili. W `fixations.csv` czasy pierwszej fiksacji leżą między 81 a 796 ms, a w pełnym zbiorze — między 81 a 799 ms. Udziału ok. 4% nie da się sprawdzić, bo usuniętych fiksacji nie ma w plikach.
+**Czyszczenie.** Przed udostępnieniem danych usunięto fiksacje krótsze niż 80 ms i dłuższe niż 800 ms, czyli ok. 4% danych, a innych wartości odstających nie usuwano. W `fixations.csv` czasy pierwszej fiksacji leżą między 81 a 796 ms, a w pełnym zbiorze — między 81 a 799 ms. Udziału ok. 4% nie da się sprawdzić, bo usuniętych fiksacji nie ma w plikach.
 
 **Dopasowanie pomiarów do tekstu.** Artykuł zaznacza, że przez literówki i błędy podziału tekstu numeracja obszarów słów może się nie zgadzać z numeracją słów. W plikach są takie niezgodności (sekcja „Przygotowanie”).
 
@@ -110,7 +110,7 @@ Skrypt [`scripts/prepare_lab07_provo.py`](../../../scripts/prepare_lab07_provo.p
 2. Usuwa identyfikator z wierszy danych okulograficznych, w których identyfikator wskazuje inną pozycję niż w normach. W plikach źródłowych dotyczy to jednego identyfikatora: `QID2687` w danych okulograficznych oznacza zarówno trzecie słowo tekstu 18, jak i trzecie słowo tekstu 55, a w normach należy do tekstu 18 (tę samą pozycję ma tam też `QID929`). Wiersze z tekstu 55 tracą identyfikator, żeby nie dopisać temu słowu przewidywalności innego słowa.
 3. Długość i przewidywalność słowa bierze z danych okulograficznych (kolumny `Word_Length` i `OrthographicMatch`, jednakowe we wszystkich wierszach słowa). Dane okulograficzne nie podają ich dla 30 słów: 27 słów z pustymi polami i 3 słów, których w tych danych nie ma. Dla tych 30 słów:
    - długość to liczba znaków słowa w normach. W trzech słowach (`QID1305`, `QID1678`, `QID1975`) słowo w normach zawiera kropkę, którą ten sposób liczy jako znak, choć długość w źródle kropek nie liczy;
-   - przewidywalność obliczamy z norm tak, jak definiuje ją artykuł: suma liczb odpowiedzi zgodnych ze słowem bez rozróżniania wielkości liter, podzielona przez liczbę wszystkich odpowiedzi na to słowo. Ta sama odpowiedź bywa w normach zapisana w kilku wierszach. Sumujemy je, bo tak jest liczona miara w źródle: w 279 z 293 słów, które mają taką miarę i takie wiersze, miara ze źródła jest równa tej sumie. Dla słów, które mają miarę ze źródła, to samo obliczenie daje prawie te same wartości: korelacja 0,9999, największa różnica 0,05. Wśród 30 słów 23 mają przewidywalność 0, a największa wynosi 0,1905.
+   - przewidywalność obliczamy z norm tak, jak definiuje ją artykuł: suma liczb odpowiedzi zgodnych ze słowem bez rozróżniania wielkości liter, podzielona przez liczbę wszystkich odpowiedzi na to słowo. Ta sama odpowiedź bywa w normach zapisana w kilku wierszach. Sumujemy je, bo tak jest liczona miara w źródle: w 279 z 293 słów, które mają taką miarę i takie wiersze, miara ze źródła jest równa tej sumie. Dla słów, które mają miarę ze źródła, to samo obliczenie daje prawie te same wartości: korelacja 0,9999, największa różnica 0,05. Wśród 30 słów 23 mają przewidywalność 0, a największa wynosi 0,1905. Trzy słowa z kropką mają przewidywalność 0 bez względu na kropkę: żadna odpowiedź nie jest równa słowu ani z kropką, ani bez niej.
 
    Przewidywalność jest zaokrąglona do czterech miejsc po przecinku i musi leżeć między 0 a 1.
 4. Zostawia wiersze osób `Sub01`–`Sub20`, w kolejności z pliku okulograficznego. Liczba osób wynika z limitu 1 MB dla plików przechowywanych w repozytorium kursu: 20 to największa wielokrotność 10, przy której `fixations.csv` się w nim mieści (przy 30 osobach plik miałby 1 253 595 B). `IA_SKIP` zapisuje jako `skipped`, a `IA_FIRST_FIXATION_DURATION` jako `first_fixation_ms`, z pustym polem tam, gdzie w źródle brakuje wartości.

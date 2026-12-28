@@ -884,6 +884,9 @@ def test_lab07_notes_match_the_data_and_the_script():
     assert f"czasy pierwszej fiksacji leżą między {times.min():.0f} a {times.max():.0f} ms" in notes
     unread = sorted(set(words["word_id"]) - set(ids.dropna()), key=lambda word_id: int(word_id[3:]))
     assert unread == ["QID2694", "QID2745", "QID2746"] and "Trzy słowa z `words.csv` (`QID2694`, `QID2745` i `QID2746`)" in notes
+    dotted = words.set_index("word_id").loc[["QID1305", "QID1678", "QID1975"], "cloze"]
+    assert (dotted == 0).all() and "Trzy słowa z kropką mają przewidywalność 0 bez względu na kropkę" in notes
+    assert "Luke'a" not in notes and "zostawili" not in notes
     known = fixations[ids.notna()]
     assert ((known["skipped"] == 1) & known["first_fixation_ms"].notna()).sum() == 6106
     assert "W `fixations.csv` 6106 pominiętych czytań słów z `words.csv` ma czas pierwszej fiksacji." in notes
