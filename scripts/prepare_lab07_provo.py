@@ -14,8 +14,8 @@ can be rebuilt from them:
 
 - labs/lab07/data/words.csv: one row per word of the norms (2688 words): the
   identifier, the text number, the position of the word in the text, its
-  length (the number of characters without punctuation; for most words the
-  number of letters) and its cloze predictability;
+  length (for most words the number of letters; see step 3) and its cloze
+  predictability;
 - labs/lab07/data/fixations.csv: one row per word read by one participant,
   for the participants Sub01 to Sub20: the participant number, the word
   identifier, whether the word was skipped and the first fixation duration.
@@ -40,11 +40,20 @@ Mac Roman encoding, in which they are stored. Then:
    in text 55; that identifier belongs to text 18);
 3. the length and the cloze predictability of a word are taken from the
    eye-tracking data (columns Word_Length and OrthographicMatch, the same in
-   all rows of a word). Where that data gives no length, the length is the
-   number of characters of the word in the norms; where it gives no cloze
-   value, the value is computed from the norms as the share of answers equal
-   to the word, ignoring letter case, as the authors define it. Cloze values
-   are rounded to four decimals and must lie between 0 and 1;
+   all rows of a word). The article describes Word_Length as the length of
+   the word in letters, but not how it is computed. In the published files
+   it is the number of characters of the column Word of the eye-tracking
+   data after removing five characters: , . " ; : (apostrophes, hyphens,
+   slashes and digits count). The script checks this
+   rule against every word that has a length and stops if one differs. Where
+   the data give no length, the length is this rule applied to Word, or to
+   the word in the norms for the words that have no rows in the eye-tracking
+   data. The norms write some words differently from the text (for example
+   without an apostrophe), so the rule is applied to them only where nothing
+   else is available. Where the data give no cloze value, the value is
+   computed from the norms as the share of answers equal to the word,
+   ignoring letter case, as the authors define it. Cloze values are rounded
+   to four decimals and must lie between 0 and 1;
 4. the rows of the participants Sub01 to Sub20 are kept, in the order of
    the eye-tracking file; IA_SKIP becomes skipped (0 or 1) and
    IA_FIRST_FIXATION_DURATION becomes first_fixation_ms (empty when the
@@ -86,6 +95,7 @@ EYETRACKING_COLUMNS = [
     "Word_Unique_ID",
     "Text_ID",
     "Word_Number",
+    "Word",
     "Word_Length",
     "OrthographicMatch",
     "IA_SKIP",
@@ -95,6 +105,7 @@ WORD_COLUMNS = ["word_id", "text_id", "word_number", "word_length", "cloze"]
 FIXATION_COLUMNS = ["participant", "word_id", "skipped", "first_fixation_ms"]
 TEXT_COLUMNS = {"Text", "Word", "Response", "Word_Cleaned", "IA_LABEL", "ModalResponse"}
 WORD_ID = r"Q(ID)?\d+"
+NOT_COUNTED = r'[,.";:]'
 
 
 def expected_files():
@@ -122,6 +133,11 @@ def single_value(groups, column, name):
     return groups[column].first()
 
 
+def counted_length(words):
+    """The number of characters of each word without the five characters of NOT_COUNTED (step 3)."""
+    return words.str.strip().str.replace(NOT_COUNTED, "", regex=True).str.len()
+
+
 def prepare(norms, eyetracking, participants=PARTICIPANTS):
     """Return the texts of words.csv and fixations.csv, from the norms and the eye-tracking data."""
     for name, table, columns in [("norms", norms, NORM_COLUMNS), ("eye-tracking data", eyetracking, EYETRACKING_COLUMNS)]:
@@ -147,6 +163,11 @@ def prepare(norms, eyetracking, participants=PARTICIPANTS):
 
     measured = eye.dropna(subset=["Word_Unique_ID"]).groupby("Word_Unique_ID", sort=False)
     length = single_value(measured, "Word_Length", "eye-tracking data").reindex(position.index)
+    eye_word = single_value(measured, "Word", "eye-tracking data").reindex(position.index)
+    has_length = length.notna()
+    if not (counted_length(eye_word[has_length]) == length[has_length]).all():
+        raise ValueError("the length rule does not give Word_Length for every word that has one")
+    filled_length = counted_length(eye_word.fillna(position["Word"]))
     authors_cloze = single_value(measured, "OrthographicMatch", "eye-tracking data").reindex(position.index)
 
     matching = answers["Response"].str.strip().str.lower() == answers["Word"].str.strip().str.lower()
@@ -158,7 +179,7 @@ def prepare(norms, eyetracking, participants=PARTICIPANTS):
             "word_id": position.index,
             "text_id": position["Text_ID"].astype(int).to_numpy(),
             "word_number": position["Word_Number"].astype(int).to_numpy(),
-            "word_length": length.fillna(position["Word"].str.strip().str.len()).astype(int).to_numpy(),
+            "word_length": length.fillna(filled_length).astype(int).to_numpy(),
             "cloze": authors_cloze.fillna(computed_cloze).round(4).to_numpy(),
         }
     )
