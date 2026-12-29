@@ -816,3 +816,174 @@ def test_lab06_notes_match_the_data():
     assert f"„łyżka” ma `concreteness` {polish_number(spoon['concreteness'])} i `imageability` {polish_number(spoon['imageability'])}" in notes
     assert f"„nadzieja” {polish_number(hope['concreteness'])} i {polish_number(hope['imageability'])}" in notes
     assert spoon["concreteness"] == table["concreteness"].min()
+
+
+LAB07_SCRIPT = ROOT / "scripts" / "prepare_lab07_provo.py"
+LAB07_DATA = ROOT / "labs" / "lab07" / "data"
+
+
+def lab07_script():
+    """The Lab07 preparation script as a module (scripts/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("prepare_lab07_provo", LAB07_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def lab07_tables():
+    return pd.read_csv(LAB07_DATA / "words.csv"), pd.read_csv(LAB07_DATA / "fixations.csv")
+
+
+def test_lab07_tables_match_the_script():
+    script = lab07_script()
+    words, fixations = lab07_tables()
+    assert list(words.columns) == script.WORD_COLUMNS and list(fixations.columns) == script.FIXATION_COLUMNS
+    assert not script.TEXT_COLUMNS & (set(words.columns) | set(fixations.columns))
+    assert words["word_id"].is_unique and words["word_id"].str.fullmatch(script.WORD_ID).all()
+    assert words.notna().all().all() and words["cloze"].between(0, 1).all()
+    assert (words["cloze"] == words["cloze"].round(4)).all()
+    assert set(fixations["word_id"].dropna()) <= set(words["word_id"])
+    assert sorted(fixations["participant"].unique()) == list(range(1, script.PARTICIPANTS + 1))
+    assert set(fixations.groupby("participant").size()) == {2743}
+    assert set(fixations["skipped"]) == {0, 1}
+    written = pd.read_csv(LAB07_DATA / "fixations.csv", dtype=str)["first_fixation_ms"].dropna()
+    assert written.str.fullmatch(r"\d+").all(), "durations are written as whole milliseconds, without .0"
+    lab07 = {Path(entry["path"]).name: entry for entry in entries() if entry["lab"] == "lab07"}
+    assert list(lab07) == ["words.csv", "fixations.csv"]
+    for entry in lab07.values():
+        assert (entry["location"], entry["license"], entry["source"]) == ("repository", "CC-BY-4.0", "https://osf.io/sjefs/")
+        assert entry["prepared_from"] is None and entry["prepared_by"] == f"scripts/{LAB07_SCRIPT.name}"
+    assert (LAB07_DATA / "LICENSE").read_text(encoding="utf-8").startswith("Attribution 4.0 International")
+
+
+def test_lab07_notes_match_the_data_and_the_script():
+    script = lab07_script()
+    words, fixations = lab07_tables()
+    notes = (LAB07_DATA / "DATASET.md").read_text(encoding="utf-8")
+    for original in script.ORIGINALS.values():
+        assert f"| `{original['name']}` | <{original['url']}> | {original['bytes']:,} B | `{original['sha256']}` |".replace(",", " ") in notes
+    assert f"W pliku `words.csv` jest {len(words)} wierszy z danymi" in notes
+    long_ids = words["word_id"].str.startswith("QID")
+    short = sorted(words.loc[~long_ids, "word_id"], key=lambda word_id: int(word_id[1:]))
+    assert short == [f"Q{number}" for number in range(2684, 2697) if number != 2687]
+    assert f"{len(words)} różnych; {long_ids.sum()} w postaci `QID` i liczba, np. `QID4`, a {len(short)} w postaci `Q` i liczba, od `Q2684` do `Q2696` (bez `Q2687`)" in notes
+    rows = {line.split("|")[1].strip(): line for line in notes.splitlines() if line.startswith("| `")}
+    for column in ["text_id", "word_number", "word_length"]:
+        assert rows[f"`{column}`"].endswith(f"| liczby całkowite od {words[column].min()} do {words[column].max()} |")
+    assert f"; {(words['cloze'] >= 0.5).sum()} słów ma co najmniej 0,5 |" in rows["`cloze`"]
+    assert f"W pliku `fixations.csv` jest {len(fixations):,} wierszy z danymi".replace(",", " ") in notes
+    assert f"Każda z {script.PARTICIPANTS} osób ma 2743 wiersze" in notes
+    ids = fixations["word_id"]
+    assert set(ids.value_counts()) == {script.PARTICIPANTS}
+    assert f"| {ids.nunique()} różnych, każdy w {script.PARTICIPANTS} wierszach; puste pole w {ids.isna().sum()} wierszach |" in rows["`word_id`"]
+    assert f"| 0 albo 1; 1 w {fixations['skipped'].sum():,} wierszach |".replace(",", " ") in rows["`skipped`"]
+    times = fixations["first_fixation_ms"]
+    assert f"| liczby całkowite od {times.min():.0f} do {times.max():.0f}; puste pole w {times.isna().sum():,} wierszach |".replace(",", " ") in rows["`first_fixation_ms`"]
+    assert f"czasy pierwszej fiksacji leżą między {times.min():.0f} a {times.max():.0f} ms" in notes
+    unread = sorted(set(words["word_id"]) - set(ids.dropna()), key=lambda word_id: int(word_id[3:]))
+    assert unread == ["QID2694", "QID2745", "QID2746"] and "Trzy słowa z `words.csv` (`QID2694`, `QID2745` i `QID2746`)" in notes
+    dotted = words.set_index("word_id").loc[["QID1305", "QID1678", "QID1975"], "cloze"]
+    assert (dotted == 0).all() and "Trzy słowa z kropką mają przewidywalność 0 bez względu na kropkę" in notes
+    assert "Luke'a" not in notes and "zostawili" not in notes
+    known = fixations[ids.notna()]
+    assert ((known["skipped"] == 1) & known["first_fixation_ms"].notna()).sum() == 6106
+    assert "W `fixations.csv` 6106 pominiętych czytań słów z `words.csv` ma czas pierwszej fiksacji." in notes
+    assert ((fixations["skipped"] == 0) <= times.notna()).all()
+    assert set(fixations[ids.isna()].groupby("participant").size()) == {58} and 55 + 2 + 1 == 58
+    assert "każda osoba ma 58 wierszy bez identyfikatora: 55 pierwszych słów tekstów, 2 słowa bez identyfikatora w źródle (w tekstach 36 i 55) i 1 wiersz" in notes
+    assert f"dane {script.PARTICIPANTS} z 84 osób" in notes and f"osób `Sub01`–`Sub{script.PARTICIPANTS}`" in notes
+    assert f"uv run --locked python scripts/{LAB07_SCRIPT.name} --norms ŚCIEŻKA/{script.ORIGINALS['norms']['name']} --eyetracking ŚCIEŻKA/{script.ORIGINALS['eyetracking']['name']}" in notes
+    assert f"uv run --locked python scripts/{LAB07_SCRIPT.name} --help" in notes
+
+
+def lab07_originals():
+    """Small tables in the format of the two original files (texts replaced by made-up words)."""
+    norms = pd.DataFrame(
+        [
+            ["QID1", 1, 2, "cat", "cat", 3, 4],
+            ["QID1", 1, 2, "cat", "dog", 1, 4],
+            ["QID2", 1, 3, "Sat.", "sat.", 2, 4],
+            ["QID2", 1, 3, "Sat.", "Sat.", 1, 4],
+            ["QID2", 1, 3, "Sat.", "on", 1, 4],
+            ["QID3", 1, 4, "on", "on", 4, 4],
+            ["Q4", 2, 2, "mat", "mat", 2, 4],
+            ["Q4", 2, 2, "mat", "hat", 2, 4],
+            [None, None, None, None, None, None, None],
+        ],
+        columns=lab07_script().NORM_COLUMNS,
+    )
+    rows = []
+    for person in ["Sub02", "Sub03", "Sub01"]:
+        rows += [
+            [person, None, 1, 1, 3, None, 0, 200.0],
+            [person, "QID1", 1, 2, 3, 0.7, 0, 210.0],
+            [person, "QID2", 1, 3, None, None, 1, None],
+            [person, "QID3", 1, 4, 2, 1.0, 1, 180.0],
+            [person, "QID1", 2, 3, 5, 0.1, 0, 250.0],
+        ]
+    eyetracking = pd.DataFrame(rows, columns=lab07_script().EYETRACKING_COLUMNS)
+    return norms, eyetracking
+
+
+def test_lab07_preparation_joins_the_two_files():
+    """The script runs in CI without the original files, on tables in their format."""
+    script = lab07_script()
+    words, fixations = script.prepare(*lab07_originals(), participants=2)
+    # QID1: the authors' cloze (0.7), not the computed one (3 / 4); QID2: no measures, so the length counts
+    # the characters of the word in the norms (with the period) and the cloze sums the answers that differ
+    # only in letter case ((2 + 1) / 4); Q4: never read, the same.
+    assert words == "word_id,text_id,word_number,word_length,cloze\nQID1,1,2,3,0.7\nQID2,1,3,4,0.75\nQID3,1,4,2,1.0\nQ4,2,2,3,0.5\n"
+    readings = ",,0,200\n{0},QID1,0,210\n{0},QID2,1,\n{0},QID3,1,180\n{0},,0,250\n"
+    # Sub03 is left out, the order of the file is kept, the row of QID1 in text 2 loses its identifier.
+    assert fixations == "participant,word_id,skipped,first_fixation_ms\n" + "2" + readings.format(2) + "1" + readings.format(1)
+
+
+def lab07_change(table, column, row, value):
+    changed = table.copy()
+    changed.loc[row, column] = value
+    return changed
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda norms, eye: (norms.drop(columns="Response"), eye), "the norms have no columns"),
+        (lambda norms, eye: (norms, eye.drop(columns="IA_SKIP")), "the eye-tracking data have no columns"),
+        (lambda norms, eye: (lab07_change(norms, "Word_Number", 1, 3), eye), "norms: column Word_Number differs"),
+        (lambda norms, eye: (norms, lab07_change(eye, "Word_Length", 1, 4)), "eye-tracking data: column Word_Length differs"),
+        (lambda norms, eye: (norms, lab07_change(eye, "Word_Unique_ID", 0, "QID9")), "identifiers that the norms do not have"),
+        (lambda norms, eye: (norms, eye.assign(OrthographicMatch=eye["OrthographicMatch"].replace(1.0, 1.5))), "between 0 and 1"),
+        (lambda norms, eye: (norms, lab07_change(eye, "Participant_ID", 0, "P02")), "Sub followed by a number"),
+        (lambda norms, eye: (norms, lab07_change(eye, "IA_SKIP", 0, 2)), "IA_SKIP must be 0 or 1"),
+        (lambda norms, eye: (norms, lab07_change(eye, "IA_FIRST_FIXATION_DURATION", 0, 200.5)), "whole milliseconds"),
+    ],
+)
+def test_lab07_preparation_stops_at_unexpected_data(change, message):
+    script = lab07_script()
+    with pytest.raises(ValueError, match=message):
+        script.prepare(*change(*lab07_originals()), participants=2)
+
+
+def test_lab07_preparation_stops_without_the_published_files(tmp_path):
+    output = tmp_path / "data"
+    missing = subprocess.run(
+        [sys.executable, str(LAB07_SCRIPT), "--output", str(output)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert missing.returncode != 0 and "--norms: file not found" in missing.stderr
+    wrong = tmp_path / "norms.csv"
+    wrong.write_bytes(b"not the file")
+    result = subprocess.run(
+        [sys.executable, str(LAB07_SCRIPT), "--norms", str(wrong), "--eyetracking", str(wrong), "--output", str(output)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode != 0 and "SHA-256 differs" in result.stderr
+    for original in lab07_script().ORIGINALS.values():
+        assert original["url"] in result.stderr and original["sha256"] in result.stderr
+    assert not output.exists()

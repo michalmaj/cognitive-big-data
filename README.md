@@ -4,7 +4,7 @@ Materiały do laboratoriów z przetwarzania dużych zbiorów danych dla student�
 
 Każde laboratorium zaczyna się od pytania z badań nad poznaniem i odpowiada na nie na rzeczywistych, otwartych danych z badań naukowych. Kurs prowadzi krok po kroku: od pierwszego wczytania małej tabeli do zapytań na milionach wierszy, formatów kolumnowych i języka SQL.
 
-> **Stan:** materiały są w przygotowaniu. Dostępne są Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab), Lab01 (efekt Stroopa), Lab02 (fałszywe wspomnienia), Lab03 (rotacja umysłowa), Lab04 (mądrość tłumu), Lab05 (słownictwo małych dzieci) i Lab06 (emocje w ocenach słów); kolejne laboratoria powstają.
+> **Stan:** materiały są w przygotowaniu. Dostępne są Lab00 (przygotowanie komputera i pierwsze kroki w JupyterLab), Lab01 (efekt Stroopa), Lab02 (fałszywe wspomnienia), Lab03 (rotacja umysłowa), Lab04 (mądrość tłumu), Lab05 (słownictwo małych dzieci), Lab06 (emocje w ocenach słów) i Lab07 (ruchy oczu przy czytaniu); kolejne laboratoria powstają.
 
 ## Dla kogo
 

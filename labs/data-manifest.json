@@ -196,6 +196,32 @@
       "source": "https://doi.org/10.3389/fpsyg.2021.707540.s001",
       "prepared_from": "labs/lab06/data/Data_Sheet_1.XLSX",
       "prepared_by": "labs/lab06/words_data.py"
+    },
+    {
+      "lab": "lab07",
+      "path": "labs/lab07/data/words.csv",
+      "location": "repository",
+      "bytes": 56662,
+      "sha256": "ae65c6f86817f06cbd1e49740ea9ce899e24d0e3231f101346d9beaa0c1de52a",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://osf.io/sjefs/",
+      "prepared_from": null,
+      "prepared_by": "scripts/prepare_lab07_provo.py"
+    },
+    {
+      "lab": "lab07",
+      "path": "labs/lab07/data/fixations.csv",
+      "location": "repository",
+      "bytes": 829066,
+      "sha256": "7bb4d7f9c162d29a89e37bbca1e0e70f74f520baf89ec4c7a705284a6c69e427",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://osf.io/sjefs/",
+      "prepared_from": null,
+      "prepared_by": "scripts/prepare_lab07_provo.py"
     }
   ]
 }
