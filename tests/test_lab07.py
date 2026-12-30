@@ -150,7 +150,7 @@ def test_lab07_tables_have_the_rows_the_text_describes(words, fixations, noteboo
     numbers = [word["word_number"] for word in words.values()]
     assert (min(numbers), max(numbers)) == (2, 62) and "| od 2 do 62: pierwszego słowa tekstu nie ma w tabeli" in description
     lengths = [word["word_length"] for word in words.values()]
-    assert (min(lengths), max(lengths)) == (1, 15) and "liczba liter, a dokładniej znaków bez interpunkcji | od 1 do 15 |" in description
+    assert (min(lengths), max(lengths)) == (1, 15) and "| długość słowa: zwykle liczba liter (dokładny opis w `data/DATASET.md`) | od 1 do 15 |" in description
     assert all(0 <= word["cloze"] <= 1 for word in words.values()) and "podały to słowo | od 0 do 1 |" in description
     short = [word_id for word_id in words if not word_id.startswith("QID")]
     assert len(short) == 12 and all(re.fullmatch(r"Q\d+", word_id) for word_id in short) and "Q2684" in short
@@ -369,8 +369,8 @@ def test_lab07_word_length_as_a_confounder(words, known, notebook):
     assert len(predictable) + len(others) == len(words)
     printed = printed_text(notebook, "length-groups-code").split()
     assert float(printed[0]) == pytest.approx(statistics.mean(predictable)) and float(printed[1]) == pytest.approx(statistics.mean(others))
-    assert (polish(statistics.mean(predictable), 2), polish(statistics.mean(others), 2)) == ("3,50", "5,02")
-    assert "Pojawią się liczby bliskie 3,50 i 5,02." in text(notebook, "confounding-variable")
+    assert (polish(statistics.mean(predictable), 2), polish(statistics.mean(others), 2)) == ("3,50", "5,03")
+    assert "Pojawią się liczby bliskie 3,50 i 5,03." in text(notebook, "confounding-variable")
     interpretation = text(notebook, "length-groups-interpretation")
     assert "Słowa przewidywalne mają średnio 3,5 litery, a pozostałe — 5,0 litery." in interpretation
     r = statistics.correlation([word["cloze"] for word in words.values()], [word["word_length"] for word in words.values()])
@@ -508,8 +508,8 @@ def test_lab07_task_b3_four_letter_words(known, part_a):
     assert printed.startswith(f"({len(four)}, 9)\n") and namespace["b3_skip"] == pytest.approx(skip[True])
 
     answer = text(notebook, "b3-model-answer")
-    assert (polish(skip[True], 3), polish(skip[False], 3)) == ("0,469", "0,379")
-    assert "proporcja pominięć wynosi ok. 0,469 dla słów przewidywalnych i 0,379 dla pozostałych" in answer
+    assert (polish(skip[True], 3), polish(skip[False], 3)) == ("0,469", "0,380")
+    assert "proporcja pominięć wynosi ok. 0,469 dla słów przewidywalnych i 0,380 dla pozostałych" in answer
     assert polish(skip[True] - skip[False], 2) == "0,09" and polish(everything[True] - everything[False], 2) == "0,18"
     assert "(0,47 wobec 0,38, czyli ok. 0,09)" in answer and "(0,55 wobec 0,37, czyli ok. 0,18)" in answer
     distinct = len({row["word_id"] for row in groups[True]})
@@ -539,11 +539,11 @@ def test_lab07_part_c_answers_match_the_data(known):
     three, five = found[3], found[5]
     assert (polish(three[0], 3), polish(three[1], 3), three[2], three[3]) == ("0,577", "0,576", 149, 396)
     assert "proporcja pominięć wynosi 0,577 dla słów przewidywalnych i 0,576 dla pozostałych, więc różnicy prawie nie ma (149 i 396 różnych słów)" in answers
-    assert (polish(five[0], 3), polish(five[1], 3), polish(five[0] - five[1], 2), five[2], five[3]) == ("0,335", "0,289", "0,05", 30, 271)
-    assert "wynosi 0,335 i 0,289, czyli różnica to ok. 0,05 (30 i 271 różnych słów)" in answers
+    assert (polish(five[0], 3), polish(five[1], 3), polish(five[0] - five[1], 2), five[2], five[3]) == ("0,335", "0,289", "0,05", 30, 270)
+    assert "wynosi 0,335 i 0,289, czyli różnica to ok. 0,05 (30 i 270 różnych słów)" in answers
     four = [row for row in known if row["word_length"] == 4]
     four_difference = proportion([row for row in four if row["predictable"]]) - proportion([row for row in four if not row["predictable"]])
-    assert polish(four_difference, 2) == "0,09" and "(30 i 271 różnych słów), a wśród czteroliterowych — ok. 0,09" in answers
+    assert polish(four_difference, 2) == "0,09" and "(30 i 270 różnych słów), a wśród czteroliterowych — ok. 0,09" in answers
     assert "1. Nie. Wśród słów trzyliterowych" in answers and "jest taka sama jak wśród słów czteroliterowych?" in answers
     assert "mniejsza niż 0,18 w całym analizowanym zbiorze" in answers
 

@@ -885,8 +885,12 @@ def test_lab07_notes_match_the_data_and_the_script():
     unread = sorted(set(words["word_id"]) - set(ids.dropna()), key=lambda word_id: int(word_id[3:]))
     assert unread == ["QID2694", "QID2745", "QID2746"] and "Trzy słowa z `words.csv` (`QID2694`, `QID2745` i `QID2746`)" in notes
     dotted = words.set_index("word_id").loc[["QID1305", "QID1678", "QID1975"], "cloze"]
-    assert (dotted == 0).all() and "Trzy słowa z kropką mają przewidywalność 0 bez względu na kropkę" in notes
-    assert "Luke'a" not in notes and "zostawili" not in notes
+    assert (dotted == 0).all() and "Trzy słowa zapisane w normach z kropką mają przewidywalność 0 bez względu na kropkę" in notes
+    assert set(script.NOT_COUNTED.strip("[]")) == set(',.";:')
+    assert "po usunięciu pięciu znaków: kropki (`.`), przecinka (`,`), cudzysłowu (`\"`), średnika (`;`) i dwukropka (`:`). Apostrofy, łączniki, ukośniki i cyfry są liczone." in notes
+    assert f"Dla {len(words) - 30} słów długość jest wartością ze źródła" in notes and "Dla 30 słów, którym źródło jej nie podaje, odtwarzamy ją" in notes
+    assert words.set_index("word_id").loc["QID1305", "word_length"] == 2 and "Reguła zastosowana do zapisu `0.9` daje długość 2." in notes
+    assert "Luke'a" not in notes and "zostawili" not in notes and "nadaliśmy" not in notes
     known = fixations[ids.notna()]
     assert ((known["skipped"] == 1) & known["first_fixation_ms"].notna()).sum() == 6106
     assert "W `fixations.csv` 6106 pominiętych czytań słów z `words.csv` ma czas pierwszej fiksacji." in notes
@@ -908,8 +912,8 @@ def lab07_originals():
             ["QID2", 1, 3, "Sat.", "Sat.", 1, 4],
             ["QID2", 1, 3, "Sat.", "on", 1, 4],
             ["QID3", 1, 4, "on", "on", 4, 4],
-            ["Q4", 2, 2, "mat", "mat", 2, 4],
-            ["Q4", 2, 2, "mat", "hat", 2, 4],
+            ["Q4", 2, 2, "mat.", "mat.", 2, 4],
+            ["Q4", 2, 2, "mat.", "hat", 2, 4],
             [None, None, None, None, None, None, None],
         ],
         columns=lab07_script().NORM_COLUMNS,
@@ -917,11 +921,11 @@ def lab07_originals():
     rows = []
     for person in ["Sub02", "Sub03", "Sub01"]:
         rows += [
-            [person, None, 1, 1, 3, None, 0, 200.0],
-            [person, "QID1", 1, 2, 3, 0.7, 0, 210.0],
-            [person, "QID2", 1, 3, None, None, 1, None],
-            [person, "QID3", 1, 4, 2, 1.0, 1, 180.0],
-            [person, "QID1", 2, 3, 5, 0.1, 0, 250.0],
+            [person, None, 1, 1, "The", 3, None, 0, 200.0],
+            [person, "QID1", 1, 2, "cat,", 3, 0.7, 0, 210.0],
+            [person, "QID2", 1, 3, "Sat's;", None, None, 1, None],
+            [person, "QID3", 1, 4, "on", 2, 1.0, 1, 180.0],
+            [person, "QID1", 2, 3, "mat's,", 5, 0.1, 0, 250.0],
         ]
     eyetracking = pd.DataFrame(rows, columns=lab07_script().EYETRACKING_COLUMNS)
     return norms, eyetracking
@@ -931,10 +935,11 @@ def test_lab07_preparation_joins_the_two_files():
     """The script runs in CI without the original files, on tables in their format."""
     script = lab07_script()
     words, fixations = script.prepare(*lab07_originals(), participants=2)
-    # QID1: the authors' cloze (0.7), not the computed one (3 / 4); QID2: no measures, so the length counts
-    # the characters of the word in the norms (with the period) and the cloze sums the answers that differ
-    # only in letter case ((2 + 1) / 4); Q4: never read, the same.
-    assert words == "word_id,text_id,word_number,word_length,cloze\nQID1,1,2,3,0.7\nQID2,1,3,4,0.75\nQID3,1,4,2,1.0\nQ4,2,2,3,0.5\n"
+    # QID1: the authors' cloze (0.7), not the computed one (3 / 4). QID2: no measures, so the length is the
+    # rule applied to the word of the eye-tracking data ("Sat's;" -> 5: the apostrophe counts, the semicolon
+    # does not), not to the word of the norms ("Sat." -> 3), and the cloze sums the answers that differ only
+    # in letter case ((2 + 1) / 4). Q4: never read, so the rule is applied to the word of the norms ("mat." -> 3).
+    assert words == "word_id,text_id,word_number,word_length,cloze\nQID1,1,2,3,0.7\nQID2,1,3,5,0.75\nQID3,1,4,2,1.0\nQ4,2,2,3,0.5\n"
     readings = ",,0,200\n{0},QID1,0,210\n{0},QID2,1,\n{0},QID3,1,180\n{0},,0,250\n"
     # Sub03 is left out, the order of the file is kept, the row of QID1 in text 2 loses its identifier.
     assert fixations == "participant,word_id,skipped,first_fixation_ms\n" + "2" + readings.format(2) + "1" + readings.format(1)
@@ -953,6 +958,7 @@ def lab07_change(table, column, row, value):
         (lambda norms, eye: (norms, eye.drop(columns="IA_SKIP")), "the eye-tracking data have no columns"),
         (lambda norms, eye: (lab07_change(norms, "Word_Number", 1, 3), eye), "norms: column Word_Number differs"),
         (lambda norms, eye: (norms, lab07_change(eye, "Word_Length", 1, 4)), "eye-tracking data: column Word_Length differs"),
+        (lambda norms, eye: (norms, eye.assign(Word=eye["Word"].replace("cat,", "cats"))), "the length rule does not give Word_Length"),
         (lambda norms, eye: (norms, lab07_change(eye, "Word_Unique_ID", 0, "QID9")), "identifiers that the norms do not have"),
         (lambda norms, eye: (norms, eye.assign(OrthographicMatch=eye["OrthographicMatch"].replace(1.0, 1.5))), "between 0 and 1"),
         (lambda norms, eye: (norms, lab07_change(eye, "Participant_ID", 0, "P02")), "Sub followed by a number"),

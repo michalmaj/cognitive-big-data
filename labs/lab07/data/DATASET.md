@@ -42,7 +42,7 @@ CC BY 4.0 pozwala kopiować, rozpowszechniać i zmieniać materiał w dowolnym c
 
 ## Kolumny
 
-Nazwy kolumn nadaliśmy sami. W pliku `words.csv` jest 2688 wierszy z danymi i pierwszy wiersz z nazwami kolumn (nagłówek). Każdy wiersz to jedno słowo jednego tekstu.
+Nazwy kolumn nadano przy przygotowaniu plików. W pliku `words.csv` jest 2688 wierszy z danymi i pierwszy wiersz z nazwami kolumn (nagłówek). Każdy wiersz to jedno słowo jednego tekstu.
 
 | Kolumna | Znaczenie | Kolumna w źródle | Wartości w pliku |
 |---|---|---|---|
@@ -52,7 +52,9 @@ Nazwy kolumn nadaliśmy sami. W pliku `words.csv` jest 2688 wierszy z danymi i p
 | `word_length` | długość słowa | `Word_Length` | liczby całkowite od 1 do 15 |
 | `cloze` | przewidywalność słowa: proporcja odpowiedzi w teście uzupełniania zgodnych ze słowem | `OrthographicMatch` | od 0 do 1, z dokładnością do czterech miejsc po przecinku; 467 słów ma co najmniej 0,5 |
 
-Numery pozycji zaczynają się od 2, bo pierwszego słowa tekstu nie ma w tabeli: test uzupełniania nie obejmował pierwszego słowa, więc nie ma ono w źródle identyfikatora ani przewidywalności. W źródle długość słowa to liczba znaków słowa po usunięciu znaków interpunkcyjnych (kropek, przecinków, cudzysłowów, średników i dwukropków), czyli kolumny `Word_Cleaned`. Apostrofy, łączniki, ukośniki i cyfry są liczone. Dla 2593 z 2658 słów, którym dane okulograficzne przypisują długość, jest to po prostu liczba liter. W tabeli nie ma brakujących wartości.
+Numery pozycji zaczynają się od 2, bo pierwszego słowa tekstu nie ma w tabeli: test uzupełniania nie obejmował pierwszego słowa, więc nie ma ono w źródle identyfikatora ani przewidywalności. W tabeli nie ma brakujących wartości.
+
+**Długość słowa.** Dla 2658 słów długość jest wartością ze źródła (`Word_Length` w danych okulograficznych). Dla 30 słów, którym źródło jej nie podaje, odtwarzamy ją przy przygotowaniu plików (sekcja „Przygotowanie”, krok 3). Artykuł opisuje `Word_Length` jako długość słowa w literach, ale nie podaje, jak ją obliczono. Z porównania kolumn plików źródłowych wynika reguła: `Word_Length` to liczba znaków słowa z kolumny `Word` danych okulograficznych po usunięciu pięciu znaków: kropki (`.`), przecinka (`,`), cudzysłowu (`"`), średnika (`;`) i dwukropka (`:`). Apostrofy, łączniki, ukośniki i cyfry są liczone. Reguła daje wartość ze źródła we wszystkich 223 356 wierszach danych okulograficznych, które mają długość, czyli dla wszystkich 2658 słów. W tych wierszach kolumna `Word_Cleaned` zawiera właśnie słowo bez tych pięciu znaków, zapisane małymi literami. To reguła odczytana z danych, a nie definicja z artykułu (sekcja „Rozbieżności między artykułem a plikami”). Dla 2593 z 2658 słów ze źródła długość jest po prostu liczbą liter.
 
 W pliku `fixations.csv` jest 54 860 wierszy z danymi i nagłówek. Każdy wiersz to jedno słowo przeczytane przez jedną osobę, czyli jedno zdarzenie czytania. Każda z 20 osób ma 2743 wiersze, w kolejności z pliku źródłowego.
 
@@ -94,11 +96,12 @@ W pełnym zbiorze (84 osoby) wiersze bez czasu pierwszej fiksacji mają zawsze l
 
 ## Rozbieżności między artykułem a plikami
 
-Artykuł podaje, że teksty mają łącznie 2689 słów o długości od 1 do 15 liter, średnio 4,76. W plikach:
+Artykuł podaje, że teksty mają łącznie 2689 słów o długości od 1 do 15 liter, średnio 4,76, a długość słowa (`Word_Length`) opisuje jako liczbę liter. W plikach:
 
 - normy mają 2688 różnych identyfikatorów słów;
 - dane okulograficzne mają 2685 różnych identyfikatorów, a każda osoba ma w nich 2743 wiersze i 2740 różnych pozycji (numer tekstu i numer słowa);
-- średnia długość słowa w danych okulograficznych wynosi 4,73 dla pozycji, którym dane przypisują długość (82 pozycje jej nie mają).
+- średnia długość słowa w danych okulograficznych wynosi 4,73 dla pozycji, którym dane przypisują długość (82 pozycje jej nie mają);
+- `Word_Length` liczy też apostrofy, łączniki, ukośniki i cyfry (ma je 65 z 2658 słów z długością), a z interpunkcji pomija tylko pięć znaków (sekcja „Kolumny”).
 
 Artykuł nie wyjaśnia tych różnic, a my nie przypisujemy im żadnej przyczyny. Wszystkie analizy w Lab07 korzystają z wartości z plików.
 
@@ -108,9 +111,10 @@ Skrypt [`scripts/prepare_lab07_provo.py`](../../../scripts/prepare_lab07_provo.p
 
 1. Pozycję każdego słowa (numer tekstu i numer słowa) bierze z norm, w których każdy identyfikator ma jedną pozycję.
 2. Usuwa identyfikator z wierszy danych okulograficznych, w których identyfikator wskazuje inną pozycję niż w normach. W plikach źródłowych dotyczy to jednego identyfikatora: `QID2687` w danych okulograficznych oznacza zarówno trzecie słowo tekstu 18, jak i trzecie słowo tekstu 55, a w normach należy do tekstu 18 (tę samą pozycję ma tam też `QID929`). Wiersze z tekstu 55 tracą identyfikator, żeby nie dopisać temu słowu przewidywalności innego słowa.
-3. Długość i przewidywalność słowa bierze z danych okulograficznych (kolumny `Word_Length` i `OrthographicMatch`, jednakowe we wszystkich wierszach słowa). Dane okulograficzne nie podają ich dla 30 słów: 27 słów z pustymi polami i 3 słów, których w tych danych nie ma. Dla tych 30 słów:
-   - długość to liczba znaków słowa w normach. W trzech słowach (`QID1305`, `QID1678`, `QID1975`) słowo w normach zawiera kropkę, którą ten sposób liczy jako znak, choć długość w źródle kropek nie liczy;
-   - przewidywalność obliczamy z norm tak, jak definiuje ją artykuł: suma liczb odpowiedzi zgodnych ze słowem bez rozróżniania wielkości liter, podzielona przez liczbę wszystkich odpowiedzi na to słowo. Ta sama odpowiedź bywa w normach zapisana w kilku wierszach. Sumujemy je, bo tak jest liczona miara w źródle: w 279 z 293 słów, które mają taką miarę i takie wiersze, miara ze źródła jest równa tej sumie. Dla słów, które mają miarę ze źródła, to samo obliczenie daje prawie te same wartości: korelacja 0,9999, największa różnica 0,05. Wśród 30 słów 23 mają przewidywalność 0, a największa wynosi 0,1905. Trzy słowa z kropką mają przewidywalność 0 bez względu na kropkę: żadna odpowiedź nie jest równa słowu ani z kropką, ani bez niej.
+3. Długość i przewidywalność słowa bierze z danych okulograficznych (kolumny `Word_Length` i `OrthographicMatch`, jednakowe we wszystkich wierszach słowa). Sprawdza przy tym, że reguła z sekcji „Kolumny” daje `Word_Length` dla każdego słowa, które ma tę wartość, i zatrzymuje się, jeśli tak nie jest. Dane okulograficzne nie podają długości ani przewidywalności dla 30 słów: 27 słów z pustymi polami i 3 słów, których w tych danych nie ma. Dla tych 30 słów:
+   - długość odtwarzamy tą samą regułą. Dla 27 słów stosujemy ją do kolumny `Word` danych okulograficznych, a dla 3 słów, których w tych danych nie ma, do słowa z norm. Słowa z norm nie używamy dla pozostałych 27, bo artykuł opisuje je jako zapisane m.in. bez form ściągniętych, a w plikach słowa z apostrofem mają w normach mniej znaków niż w tekście: reguła zastosowana do słów z norm daje wartość ze źródła tylko dla 2608 z 2658 słów. W trzech słowach spoza danych okulograficznych słowo z norm zgadza się ze słowem w tekście zapisanym w pliku norm, jeśli pominąć pięć znaków reguły;
+   - w jednym z tych słów (`QID1305`) oba pliki mają zapis `0.9`, a tekst w pliku norm i etykieta obszaru słowa w danych okulograficznych — `90%`. Reguła zastosowana do zapisu `0.9` daje długość 2. Nie wiadomo, czy w źródle liczono by znak `%`, bo nie ma go w żadnym słowie, które ma długość w źródle. Dlatego 2 to wynik reguły dla zapisu w plikach, a nie sprawdzona długość słowa wyświetlonego osobom czytającym;
+   - przewidywalność obliczamy z norm tak, jak definiuje ją artykuł: suma liczb odpowiedzi zgodnych ze słowem bez rozróżniania wielkości liter, podzielona przez liczbę wszystkich odpowiedzi na to słowo. Ta sama odpowiedź bywa w normach zapisana w kilku wierszach. Sumujemy je, bo tak jest liczona miara w źródle: w 279 z 293 słów, które mają taką miarę i takie wiersze, miara ze źródła jest równa tej sumie. Dla słów, które mają miarę ze źródła, to samo obliczenie daje prawie te same wartości: korelacja 0,9999, największa różnica 0,05. Wśród 30 słów 23 mają przewidywalność 0, a największa wynosi 0,1905. Trzy słowa zapisane w normach z kropką mają przewidywalność 0 bez względu na kropkę: żadna odpowiedź nie jest równa słowu ani z kropką, ani bez niej.
 
    Przewidywalność jest zaokrąglona do czterech miejsc po przecinku i musi leżeć między 0 a 1.
 4. Zostawia wiersze osób `Sub01`–`Sub20`, w kolejności z pliku okulograficznego. Liczba osób wynika z limitu 1 MB dla plików przechowywanych w repozytorium kursu: 20 to największa wielokrotność 10, przy której `fixations.csv` się w nim mieści (przy 30 osobach plik miałby 1 253 595 B). `IA_SKIP` zapisuje jako `skipped`, a `IA_FIRST_FIXATION_DURATION` jako `first_fixation_ms`, z pustym polem tam, gdzie w źródle brakuje wartości.
@@ -130,5 +134,5 @@ Polecenie `uv run --locked python scripts/prepare_lab07_provo.py --help` wypisuj
 - Przewidywalność zmierzono u innych osób niż ruchy oczu. Opisuje ona, jak przewidywalne było słowo dla osób z testu uzupełniania, a nie dla osoby, która je czytała.
 - Dane są po usunięciu fiksacji krótszych niż 80 ms i dłuższych niż 800 ms. Wiersz bez czasu pierwszej fiksacji nie musi więc oznaczać, że podczas badania wzrok ani razu nie zatrzymał się na słowie.
 - Pliki zawierają dane 20 z 84 osób. Dla pozostałych osób wyniki byłyby nieco inne.
-- W źródle są niezgodności przy dopasowaniu pomiarów do słów tekstu (sekcja „Przygotowanie”), a długość i przewidywalność 30 słów uzupełniliśmy sami.
+- W źródle są niezgodności przy dopasowaniu pomiarów do słów tekstu (sekcja „Przygotowanie”). Długość 30 słów odtwarzamy regułą odczytaną z danych, a ich przewidywalność obliczamy z norm, więc te wartości nie pochodzą ze źródła.
 - Bez tekstów nie da się sprawdzić, jakie to słowa, ani dodać ich innych cech, np. częstości w języku.
