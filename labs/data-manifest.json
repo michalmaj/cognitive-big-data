@@ -222,6 +222,32 @@
       "source": "https://osf.io/sjefs/",
       "prepared_from": null,
       "prepared_by": "scripts/prepare_lab07_provo.py"
+    },
+    {
+      "lab": "lab08",
+      "path": "labs/lab08/data/circle.ndjson",
+      "location": "https://github.com/michalmaj/cognitive-big-data/releases/download/data-lab08-v1/circle.ndjson",
+      "bytes": 40382508,
+      "sha256": "242f91bee08313a2617d187049f88addeabcd0660af60c11934d5216807c0206",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://storage.googleapis.com/quickdraw_dataset/full/simplified/circle.ndjson",
+      "prepared_from": null,
+      "prepared_by": null
+    },
+    {
+      "lab": "lab08",
+      "path": "labs/lab08/data/examples.ndjson",
+      "location": "repository",
+      "bytes": 2587,
+      "sha256": "78ed22e350598f0d528b21234df77ec2aead6aaf6fa7886a9cc4cd81ce160eee",
+      "unpack": "none",
+      "unpack_to": null,
+      "license": "CC-BY-4.0",
+      "source": "https://storage.googleapis.com/quickdraw_dataset/full/simplified/circle.ndjson",
+      "prepared_from": "labs/lab08/data/circle.ndjson",
+      "prepared_by": "scripts/prepare_lab08_quickdraw.py"
     }
   ]
 }

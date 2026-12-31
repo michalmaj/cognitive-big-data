@@ -15,6 +15,13 @@ __pycache__/
 /labs/lab06/data/*
 !/labs/lab06/data/DATASET.md
 
+# --- Dane Lab08: duży plik z rysunkami notebook pobiera z wydania danych kursu, ---
+# --- więc repozytorium go nie zawiera; w katalogu zostają tylko mały plik z przykładami, opis danych i licencja ---
+/labs/lab08/data/*
+!/labs/lab08/data/DATASET.md
+!/labs/lab08/data/LICENSE
+!/labs/lab08/data/examples.ndjson
+
 # --- Jupyter ---
 **/.ipynb_checkpoints/
 
