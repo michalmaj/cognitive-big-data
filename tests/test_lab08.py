@@ -137,6 +137,23 @@ def test_lab08_progress_example_is_the_first_progress_line(capsys):
     assert f"„{line}”" in text(read(LAB08), "data-preparation")
 
 
+def test_lab08_text_says_to_wait_for_the_download(notebook):
+    """Cells run one after another, so a cell started during the download only waits; the text says so."""
+    title = text(notebook, "title")
+    assert "Potem wróć tutaj i czytaj dalej w czasie pobierania." in title
+    assert "pierwsze kroki Części A korzystają" not in title
+    assert "kilkadziesiąt razy większy od największej tabeli z poprzednich laboratoriów" in title
+    preparation = text(notebook, "data-preparation")
+    assert "„Pobieram plik circle.ndjson (40,4 MB) z wydania danych kursu…”" in preparation
+    assert "„Dane są gotowe; dalsza praca nie wymaga internetu.”" in preparation
+    assert "Kolejne komórki uruchamiaj dopiero po komunikacie, że dane są gotowe" in preparation
+    assert "jądro [wykonuje komórki po kolei](../lab00/lab00.ipynb#cell-id=execution-order), więc komórka uruchomiona wcześniej tylko czeka na swoją kolej, oznaczona `[*]`." in preparation
+    assert "duży plik będzie potrzebny dopiero" not in preparation
+    reading = text(notebook, "record-by-record-reading")
+    assert "wypisała komunikat o błędzie, wróć do niej: bez dużego pliku komórka poniżej zakończy się błędem `FileNotFoundError`" in reading
+    assert "zaczekaj" not in reading
+
+
 @pytest.fixture(scope="module")
 def circle():
     """The records of circle.ndjson, after the command for the person running the class has prepared and checked the file."""
@@ -208,7 +225,9 @@ def part_a(circle):
 def test_lab08_data_description_matches_the_records(circle, notebook):
     description = text(notebook, "data-description")
     assert {record["word"] for record in circle} == {"circle"} and "| `circle` we wszystkich rekordach |" in description
-    assert len({record["countrycode"] for record in circle}) == 172 and "| 172 różne kody |" in description
+    codes = Counter(record["countrycode"] for record in circle)
+    assert len(codes) == 172 and codes["ZZ"] == 89
+    assert "| 172 różne kody, w tym `ZZ` (89 rekordów), którego opis zbioru nie wyjaśnia |" in description
     days = sorted(record["timestamp"][:10] for record in circle)
     assert (days[0], days[-1]) == ("2017-01-23", "2017-03-29") and "| od 23 stycznia do 29 marca 2017 r. |" in description
     recognized = Counter(record["recognized"] for record in circle)
@@ -240,11 +259,12 @@ def test_lab08_data_description_agrees_with_dataset_notes(notebook):
     assert f"„{warning}”" in description and f"> {warning}." in notes
     assert "<https://github.com/googlecreativelab/quickdraw-dataset>" in description and "<https://github.com/googlecreativelab/quickdraw-dataset>" in notes
     assert "Creative Commons Attribution 4.0 (CC BY 4.0)" in description and "Creative Commons Attribution 4.0 International (CC BY 4.0)" in notes
-    assert "w obszarze 256 × 256 punktów" in description and "w obszarze 256 × 256" in notes
+    assert "w obszarze 256 × 256 pikseli" in description and "w obszarze 256 × 256" in notes
     assert "Opis tych zmian nie wspomina o zmianie kolejności punktów." in description
     assert "Opis tych kroków nie wspomina o zmianie kolejności punktów w kresce." in notes
     assert "W pliku tak jest w 87 520 rysunkach (71,2%)." in notes
-    assert "oglądamy tylko osiem rysunków z małego pliku, obejrzanych przed udostępnieniem" in description
+    assert "oglądamy tylko rysunki z małego pliku, obejrzane przed udostępnieniem" in description
+    assert "Dlatego Lab08 pokazuje na wykresie tylko rysunki z `examples.ndjson`" in notes
     assert "Wszystkie osiem obejrzano przed publikacją." in notes
     task = text(notebook, "drawing-task")
     assert "w mniej niż 20 sekund" in task and "in less than 20 seconds" in notes and "Draw in under 20 seconds" in notes
@@ -264,6 +284,7 @@ def test_lab08_research_context_cites_the_two_studies(notebook):
 
 def test_lab08_screen_coordinates_sketch(notebook):
     """Points 1-4 of the sketch: top, right, bottom, left; clockwise on a screen with y down."""
+    assert "Według opisu zbioru punkty rysunku są zapisane we **współrzędnych ekranowych** (szczegóły w pliku `data/DATASET.md`)" in text(notebook, "drawing-direction")
     sketch = re.search(r"```\n(.*?)\n```", text(notebook, "drawing-direction"), re.S).group(1)
     points = {}
     for row, line in enumerate(sketch.splitlines()):
@@ -293,7 +314,11 @@ def test_lab08_file_sizes(notebook):
     assert len(read_in_labs) >= 7 and (min(read_in_labs), max(read_in_labs)) == (stroop, fixations), "the tables that labs read"
     assert files["labs/lab06/data/Data_Sheet_1.XLSX"]["bytes"] > fixations and "większy arkusz z Lab06 przetwarzał kod techniczny" in sizes
     assert round(circle_bytes / fixations) == 49 and f"ma {thousands(circle_bytes)} B, czyli 40,4 MB: ok. 49 razy więcej niż `fixations.csv`" in sizes
-    assert "cała wersja uproszczona zbioru to 345 takich plików, razem 24,0 GB" in sizes
+    assert "cała wersja uproszczona zbioru to 345 plików, po jednym na kategorię, razem 24,0 GB" in sizes
+    notes = (DATA / "DATASET.md").read_text(encoding="utf-8")
+    assert "„The Quick Draw Dataset is a collection of 50 million drawings across 345 categories" in notes
+    assert polish(24_012_946_545 / 1e9, 1) == "24,0" and "345 plików `.ndjson`, po jednym na kategorię, razem 24 012 946 545 B (24,0 GB)" in notes
+    assert "ok. 50 milionów rysunków z 345 kategorii" in text(notebook, "data-description")
 
 
 def test_lab08_json_and_csv_examples_hold_the_same_drawing(notebook):
@@ -307,6 +332,17 @@ def test_lab08_json_and_csv_examples_hold_the_same_drawing(notebook):
     assert [len(xs) for xs, _ in drawing["drawing"]] == [3, 3] and "dwiema kreskami po trzy punkty" in definition
     first = list(zip(*drawing["drawing"][0]))
     assert first == [(10, 0), (20, 10), (10, 20)] and "Pierwsza kreska powyżej ma więc punkty (10, 0), (20, 10) i (10, 20)." in definition
+
+
+def test_lab08_file_reading_wording(notebook):
+    lines = text(notebook, "json-lines")
+    assert "Typowe narzędzia czytają taki plik w całości" in lines and "trzeba przeczytać w całości" not in lines
+    opening = text(notebook, "file-open")
+    assert "Wiersz kończy się dwukropkiem, a plik jest otwarty tylko w **bloku** pod nim" in opening
+    assert "Wiersz `with` skopiujesz bez zmian w zadaniu B1." in opening and "a `json.loads` skopiujesz bez zmian" in text(notebook, "dictionary")
+    assert "przepiszesz" not in opening + text(notebook, "dictionary")
+    assert "Wartość `record[\"drawing\"]`, którą zapiszemy w zmiennej `strokes`, to lista kresek" in text(notebook, "nested-list")
+    assert "strokes = record[\"drawing\"]" in text(notebook, "nested-list-code")
 
 
 def test_lab08_first_two_records_as_text(notebook):
@@ -344,7 +380,16 @@ def test_lab08_stroke_plot_shows_the_first_drawing_as_on_screen(examples, notebo
     assert axes.get_xlim() == (0.0, 255.0) and axes.get_ylim() == (255.0, 0.0), "y grows downwards, as on the screen"
     assert axes.get_aspect() == 1.0
     assert axes.get_xlabel() == "x [piksele]" and axes.get_ylabel() == "y [piksele]" and axes.get_title()
-    assert [text.get_text() for text in axes.get_legend().get_texts()] == ["start (pierwszy punkt)", "drugi punkt"]
+    legend = axes.get_legend()
+    assert [text.get_text() for text in legend.get_texts()] == ["start (pierwszy punkt)", "drugi punkt"]
+    assert 'plt.legend(loc="center")' in text(notebook, "stroke-plot-code")
+    axes.figure.canvas.draw()
+    box = legend.get_window_extent()
+    pairs = list(zip(xs, ys))
+    along = [(x0 + (x1 - x0) * step / 20, y0 + (y1 - y0) * step / 20) for (x0, y0), (x1, y1) in zip(pairs, pairs[1:]) for step in range(21)]
+    assert not any(box.contains(*axes.transData.transform(point)) for point in along), "the legend does not cover the stroke"
+    plot_text = text(notebook, "stroke-plot")
+    assert "To narzędzie do oglądania przykładów z małego pliku" in plot_text and "czyli kratkach siatki 256 × 256" in plot_text
     plt.close("all")
     assert any("image/png" in output.get("data", {}) for output in cell_by_id(notebook, "stroke-plot-code").outputs)
     plotting = [cell.id for cell in read(LAB08).cells if cell.cell_type == "code" and "plt." in cell.source]
@@ -385,6 +430,7 @@ def test_lab08_function_gives_the_signed_area(circle, part_a, notebook):
     assert area([[0, 0, 10], [0, 10, 0]]) == -50 and "A → C → B, daje −50" in definition
     assert "def signed_area(stroke):" in text(notebook, "function-definition-code")
     assert "Dla figury, której kreska się nie przecina, wartość bezwzględna wyniku to jej pole" in definition
+    assert "w środku pętla przechodzi" not in definition and "oddaje wynik, połowę sumy `total`, w miejsce wywołania" in definition
 
 
 def test_lab08_areas_of_the_examples(examples, notebook):
@@ -399,6 +445,8 @@ def test_lab08_areas_of_the_examples(examples, notebook):
     assert seventh[0] == [[131, 131], [171, 171]] and len(seventh[1][0]) == 29
     unknown = text(notebook, "unknown-direction-result")
     assert "dwa punkty o tych samych współrzędnych (131, 171)" in unknown and "drugą kreską tego rysunku (29 punktów)" in unknown
+    assert area([[10, 200], [10, 50]]) == 0, "two different points have area 0 too"
+    assert "Kreska z dwóch punktów nie obejmuje żadnego obszaru, więc jej pole wynosi 0" in unknown and "właśnie dlatego pole wynosi 0" not in unknown
 
 
 def test_lab08_records_read_one_by_one(circle, notebook):
@@ -412,7 +460,8 @@ def test_lab08_records_read_one_by_one(circle, notebook):
     assert round(estimate, -3) == 135_000 and len(circle) < estimate
     assert "40 400 000 / 300 ≈ 135 000" in text(notebook, "record-by-record-reading")
     reading = text(notebook, "record-by-record-reading")
-    assert "(ang. *streaming*)" in reading and "Nie analizujemy danych napływających na bieżąco" in reading
+    assert "(ang. *streaming*; tym słowem nazywa się też przetwarzanie danych napływających na bieżąco)" in reading
+    assert "Nie analizujemy danych napływających na bieżąco" in reading
     assert "nie dzielimy pracy między wiele komputerów" in reading
 
 
@@ -428,7 +477,10 @@ def test_lab08_records_to_table(examples, circle, notebook):
     points = statistics.mean(sum(len(stroke[0]) for stroke in record["drawing"]) for record in circle)
     assert polish(points, 1) == "26,8" and round(2 * points) == 54
     assert "zamiast średnio ok. 54 współrzędnych: rysunek ma średnio 26,8 punktu" in memory
-    assert "Pamięć zajmowana przez cały program to jeszcze inna wielkość, a nie suma poprzednich" in memory
+    assert "Liczba wartości nie mówi jednak, ile pamięci zajmują wyniki; tego nie mierzyliśmy." in memory
+    assert "Z pamięcią jest tu inaczej niż przy [samym liczeniu wierszy](#cell-id=record-by-record-result)" in memory
+    assert "Pamięć zajmowana przez cały program to jeszcze inna wielkość: obejmuje też sam Python, biblioteki, np. pandas, i wszystkie inne dane programu." in memory
+    assert "suma" not in memory
     assert "pamięci mogłoby więc zabraknąć na wyniki, a nie na samo czytanie" in memory
     full = text(notebook, "full-table-code")
     assert text(notebook, "examples-table-code").replace("import pandas as pd\n\n", "").replace("examples.ndjson", "circle.ndjson") == full
@@ -444,6 +496,8 @@ def test_lab08_unknown_direction_and_known_table(drawings, known, notebook):
     assert printed_text(notebook, "known-code") == f"({len(known)}, 4)\n{clockwise}\n"
     assert len(known) == 117996 and polish(clockwise, 3) == "0,162"
     assert "Taką proporcję nazywamy w tym laboratorium odsetkiem" in text(notebook, "unknown-direction-result")
+    assert "tak jak [kolumnę `predictable` w Lab07](../lab07/lab07.ipynb#cell-id=predictable-groups)" in text(notebook, "unknown-direction")
+    assert "effect-column-intro" not in text(notebook, "unknown-direction")
     assert "W tabeli `known` jest 117 996 rysunków" in text(notebook, "known-result") and "narysowano 0,162 z nich, czyli ok. 16%" in text(notebook, "known-result")
 
 
@@ -452,7 +506,9 @@ def test_lab08_countries_and_threshold(known, by_country, notebook):
     assert printed_text(notebook, "countries-code") == f"({len(by_country)}, 2)\n{len(small)}\n" == "(171, 2)\n78\n"
     assert (min(small.values()), max(small.values())) == (0, 1)
     result = text(notebook, "countries-result")
-    assert "Tabela ma 171 wierszy, czyli kodów krajów, a 78 z nich ma mniej niż 30 rysunków. Ich odsetki sięgają od 0 do 1." in result
+    assert "ZZ" in by_country and by_country["ZZ"][0] == 85
+    assert "Tabela ma 171 wierszy, czyli kodów krajów występujących w tabeli `known` (w tym `ZZ`), a 78 z nich ma mniej niż 30 rysunków. Ich odsetki sięgają od 0 do 1." in result
+    assert "Tym razem słownik podany `pd.DataFrame` opisuje kolumny, a nie wiersz: klucz to nazwa kolumny, a wartość — wynik grupowania." in text(notebook, "minimum-group-size")
     assert polish(100 / 30, 1) == "3,3" and polish(100 / 300, 2) == "0,33"
     assert "Przy 30 rysunkach to 3,3 **punktu procentowego**" in result and "Przy 300 rysunkach to 0,33 punktu procentowego." in result
 
@@ -492,7 +548,10 @@ def test_lab08_summary_and_limits(drawings, known, by_country, notebook):
     assert [round(countries[c] * 100) for c in ["SA", "TH", "IL"]] == [34, 37, 37] and "Izraela, Tajlandii i Arabii Saudyjskiej (34–37%)" in summary
     assert "W 39 z 46 krajów z co najmniej 300 takimi rysunkami odsetek był mniejszy niż 25%" in summary
     assert all(countries[c] > 0.3 for c in ["SA", "TH", "IL", "TW", "JP"]) and countries["KR"] < 0.3
-    assert "Spośród 7 pozostałych najwyższy był w kołach przypisanych do Japonii (80%) i Tajwanu (57%), a ponad 30% wynosił także w kołach przypisanych do Izraela" in summary
+    assert "Spośród 7 pozostałych najwyższe odsetki miały koła przypisane do Japonii (80%) i Tajwanu (57%), a ponad 30% — także koła przypisane do Izraela" in summary
+    assert "Nie sprawdzamy też, czy takie różnice mogłyby powstać przypadkiem." in text(notebook, "cannot-conclude")
+    student_text = "\n".join(cell.source for cell in read(LAB08).cells if cell.cell_type == "markdown")
+    assert "istotn" not in student_text and "test statystyczn" not in student_text, "terms not explained in Lab00-Lab08"
     unknown_recognized = sum(row["recognized"] and row["area"] == 0 for row in drawings)
     assert unknown_recognized == 812 and "bez 812 rozpoznanych rysunków o kierunku nieokreślonym" in text(notebook, "cannot-conclude")
     proxy = text(notebook, "proxy-variable")
@@ -510,6 +569,9 @@ def test_lab08_checks_are_for_tasks_b1_and_b2():
     assert "zadań B1 i B2" in text(notebook, "check-function-intro")
     assert text(notebook, "b1-table").startswith("# ") and "\n" not in text(notebook, "b1-table")
     assert text(notebook, "b2-code").startswith("# ") and "\n" not in text(notebook, "b2-code")
+    part_b = text(notebook, "part-b")
+    assert "(etykiety `True` i `False` pisze się bez cudzysłowu)" in part_b
+    assert "Jeśli w B2 brakuje kolumny `clockwise`, tabelę `table` zastąpiono w B1: uruchom ponownie komórki Części A od sekcji [Z rekordów do tabeli](#cell-id=records-to-table)." in part_b
 
 
 def test_lab08_task_b1_one_stroke(drawings, known, part_a):
@@ -532,12 +594,19 @@ def test_lab08_task_b1_one_stroke(drawings, known, part_a):
     added = '            "strokes": len(record["drawing"]),\n'
     assert code == copied.replace('signed_area(record["drawing"][0]),\n', 'signed_area(record["drawing"][0]),\n' + added) + '\nprint((table_b1["strokes"] == 1).mean())\n'
     assert skeleton == code.replace('len(record["drawing"])', "...").replace("== 1)", "== ...)")
+    mistaken = dict(part_a)
+    run_code(code.replace("table_b1", "table"), mistaken)
+    [b2_code] = hint_code(text(notebook, "task-recognized"), "Wskazówka 3")
+    with pytest.raises(KeyError, match="clockwise"):
+        run_code(b2_code, mistaken)
     namespace = dict(part_a)
     assert run_code(code, namespace) == f"{one / len(drawings)}\n"
     assert namespace["table"] is part_a["table"], "the task keeps the table of Part A for B2"
     answer = text(notebook, "b1-model-answer")
     assert "Jedną kreskę ma 110 302 ze 122 876 rysunków, czyli 0,898." in answer and polish(one / len(drawings), 3) == "0,898"
     assert "Prawie 90% rysunków ma jedną kreskę" in answer
+    assert "pierwsza kreska jest całym rysunkiem, a jej kierunek — kierunkiem rysowania całego rysunku" in answer
+    assert "Tak jest w rysunku 7 z małego pliku ([Kierunek nieokreślony](#cell-id=unknown-direction))." in answer
 
 
 def test_lab08_task_b2_recognized_and_not(drawings, part_a):
@@ -568,6 +637,7 @@ def test_lab08_task_b2_recognized_and_not(drawings, part_a):
     zero_unrecognized = sum(row["area"] == 0 for row in all_unrecognized)
     assert (zero_unrecognized, len(all_unrecognized), round(with_zero * 100)) == (268, 4068, 28)
     assert "wśród nierozpoznanych wyszłoby 28%: kierunek nieokreślony ma 268 z 4068 z nich" in answer
+    assert "sama różnica nie mówi, czy mogła powstać przypadkiem ani czy ma znaczenie w praktyce" in answer
 
 
 def test_lab08_task_b3_states_the_shares_of_the_text(by_country, notebook):
@@ -619,9 +689,19 @@ def test_lab08_part_c_answers_match_the_data(circle, known, by_country, part_a, 
     assert table.shape == (8, 6) and list(table.columns) == ["word", "countrycode", "timestamp", "recognized", "key_id", "drawing"]
     assert all(isinstance(value, list) for value in table["drawing"])
     assert "Tabela ma 8 wierszy i 6 kolumn, po jednej na każdy klucz rekordu." in c4
+    assert "tego nie mierzyliśmy" in c4 and "przy dużym pętla wymaga dużo mniej pamięci" not in c4
+    whole = run_code_value('pd.read_json("data/circle.ndjson", lines=True).shape', part_a)
+    assert whole == (len(circle), 6) and "Przy pliku tej wielkości działają oba sposoby" in c4
+    assert "pytania C2 i C4 wymagają nowych narzędzi, a pytanie C3 — nowej matematyki" in text(notebook, "part-c")
 
     c5 = text(notebook, "writing-hypothesis")
     assert "*Brain and Cognition*, 48(2–3), 597–602, <https://pubmed.ncbi.nlm.nih.gov/12030514/>" in c5
+    assert "porównywać grupy osób podobnych pod innymi względami, a różniących się doświadczeniem z pismem" in c5
+
+
+def test_lab08_concept_index_names_the_new_method():
+    index = cell_by_id(read(LABS / "concepts.ipynb"), "lab08-concepts").source
+    assert "próg 300 jako definicja robocza; sortowanie wierszy metodą `sort_values`." in index
 
 
 def run_code_value(expression, namespace):
