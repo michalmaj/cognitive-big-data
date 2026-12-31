@@ -58,7 +58,7 @@ CC BY 4.0 pozwala kopiować, rozpowszechniać i zmieniać materiał w dowolnym c
 - autorstwo (Google, Inc.), źródło i licencja są podane w tym pliku, w opisie wydania danych kursu i w opisie danych w notebooku. Zbiór nie podaje informacji o prawach autorskich (copyright notice), więc nie ma czego zachować;
 - `circle.ndjson` jest plikiem oryginalnym, bez zmian (te same sumy kontrolne co plik w Google Cloud Storage);
 - `examples.ndjson` to wybór 8 rekordów z `circle.ndjson`, w innej kolejności niż w pliku. Same rekordy są skopiowane bez zmian, całe wiersze (sekcja „Wybrane rysunki”);
-- wcześniejsze zmiany, wprowadzone przez autorów zbioru przy przygotowaniu wersji uproszczonej, opisuje sekcja „Wersja uproszczona”;
+- wcześniejsze zmiany, wprowadzone w zbiorze przy przygotowaniu wersji uproszczonej, opisuje sekcja „Wersja uproszczona”;
 - pełny tekst licencji jest w pliku [`LICENSE`](LICENSE). Zgodnie z licencją materiał jest udostępniony w stanie, w jakim jest, bez gwarancji (sekcja 5 licencji).
 
 Kurs nie jest powiązany z Google ani przez Google wspierany. Nazwy „Quick, Draw!” używamy tylko do wskazania źródła danych.
@@ -103,7 +103,7 @@ Czego źródła nie podają: jak gra ustalała kraj, na jakich urządzeniach (my
 
 ## Wersja uproszczona
 
-Według `README.md` zbioru (sekcja „Simplified Drawing files”) autorzy zbioru uprościli wektory rysunków, usunęli informacje o czasie i umieścili rysunki w obszarze 256 × 256. Kroki:
+Według `README.md` zbioru (sekcja „Simplified Drawing files”) przy przygotowaniu tej wersji uproszczono wektory rysunków, usunięto informacje o czasie i umieszczono rysunki w obszarze 256 × 256. Kroki:
 
 1. wyrównanie rysunku do lewego górnego rogu, tak by najmniejsze współrzędne wynosiły 0;
 2. równomierne przeskalowanie rysunku, tak by największa współrzędna wynosiła 255;
