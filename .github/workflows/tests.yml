@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Run by hand (Actions -> Tests -> Run workflow), e.g. to check that the files of the course
+  # data releases still download. Every run downloads them from scratch: there is no cache.
+  workflow_dispatch:
 
 permissions:
   contents: read

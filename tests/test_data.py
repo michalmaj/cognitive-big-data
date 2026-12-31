@@ -20,9 +20,11 @@ each entry describes one data file:
 - prepared_from, prepared_by: for a file made from another data file listed
   here, that file and the script that makes it. Such a script accepts
   --raw PATH (the file it reads) and --output PATH (the file it writes), and
-  writes the same bytes on every run and every operating system, also when
-  the file it reads has Windows line endings (CRLF). For a file made from
-  original files that this repository does not store (for example because
+  writes the same bytes on every run and every operating system. When the
+  file it reads is stored in this repository, the script writes the same
+  bytes also when that file has Windows line endings (CRLF); a file that is
+  downloaded is checked against its SHA-256 instead. For a file made from
+  original files that this manifest does not list (for example because
   they are larger than 1 MB), prepared_from is null and prepared_by names the
   script; the lab's DATASET.md says where to download the original files and
   gives their checksums. For a file with location "local", prepared_by is the
@@ -32,11 +34,12 @@ each entry describes one data file:
 Files stored in the repository stay small: at most 1 MB each and 10 MB in
 total, so the repository and its history stay light. Every lab data folder
 has DATASET.md; a lab whose data files are stored in the repository also
-has the data licence in LICENSE.
+has the data licence in LICENSE. Git ignores none of these files.
 
 Files that a lab downloads or makes on the student's computer are checked
-against the manifest only where they exist, e.g. after running the lab;
-CI does not download them.
+against the manifest only where they exist, e.g. after running the lab.
+CI downloads the files of the course data releases in the integration tests
+of the labs that use them (tests/test_lab08_data.py).
 """
 
 import hashlib
@@ -113,6 +116,7 @@ def test_repository_file_matches_manifest(entry):
     assert path.is_file()
     assert path.stat().st_size == entry["bytes"]
     assert sha256(path) == entry["sha256"]
+    assert not ignored_by_git(entry["path"]), "a file stored in the repository is not ignored by git"
 
 
 def test_repository_data_stays_small():
@@ -137,6 +141,8 @@ def test_lab_data_folder_has_notes_and_licence(lab):
     assert (folder / "DATASET.md").is_file()
     stored = [entry for entry in in_repository() if entry["lab"] == lab]
     assert (folder / "LICENSE").is_file() == bool(stored), "LICENSE goes with data stored in the repository"
+    for name in ["DATASET.md", "LICENSE"] if stored else ["DATASET.md"]:
+        assert not ignored_by_git(f"labs/{lab}/data/{name}"), f"git does not ignore {name}"
 
 
 def not_in_repository():
@@ -164,8 +170,9 @@ def test_downloaded_and_local_files_match_manifest_where_they_exist(entry):
 
 
 def prepared_entries():
-    """Files made from another file of this repository, so the tests can make them again."""
-    return [entry for entry in in_repository() if entry["prepared_from"]]
+    """Files made from another file stored in this repository, so the tests can make them again."""
+    stored = {entry["path"] for entry in in_repository()}
+    return [entry for entry in in_repository() if entry["prepared_from"] in stored]
 
 
 def prepare(entry, raw, output):
