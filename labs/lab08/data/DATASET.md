@@ -36,6 +36,7 @@ uv run python labs/course_data.py lab08 --check
 
 - Zbiór: The Quick, Draw! Dataset, Google, <https://github.com/googlecreativelab/quickdraw-dataset>. Repozytorium zbioru jest zarchiwizowane (tylko do odczytu); ostatnia zmiana 11 marca 2025 r. (sprawdzone 31 grudnia 2026 r.).
 - Gra: Quick, Draw!, <https://quickdraw.withgoogle.com>.
+- Wielkość zbioru. `README.md` zbioru: „The Quick Draw Dataset is a collection of 50 million drawings across 345 categories”. Wersja uproszczona to 345 plików `.ndjson`, po jednym na kategorię, razem 24 012 946 545 B (24,0 GB); pliki mają od 26 007 236 B do 185 191 250 B. Rozmiary to suma rozmiarów plików podawanych przez magazyn Google Cloud Storage dla katalogu `full/simplified/` (sprawdzone 31 grudnia 2026 r.).
 
 Plik oryginalny leży w magazynie Google Cloud Storage, z którego zbiór udostępnia swoje pliki:
 
@@ -69,7 +70,7 @@ Kurs nie jest powiązany z Google ani przez Google wspierany. Nazwy „Quick, Dr
 
 > Please keep in mind that while this collection of drawings was individually moderated, it may still contain inappropriate content.
 
-Czyli: rysunki przejrzano, ale mimo to wśród nich mogą być treści niestosowne. Dlatego Lab08 wyświetla tylko 8 rysunków z `examples.ndjson`, obejrzanych przed publikacją, a żadne zadanie nie każe rysować rekordów z `circle.ndjson`. Wszystkie pozostałe rysunki lab analizuje tylko jako liczby.
+Czyli: rysunki przejrzano, ale mimo to wśród nich mogą być treści niestosowne. Dlatego Lab08 pokazuje na wykresie tylko rysunki z `examples.ndjson`, obejrzane przed publikacją, a żadne zadanie nie każe rysować rekordów z `circle.ndjson`. Wszystkie pozostałe rysunki lab analizuje tylko jako liczby.
 
 ## Klucze rekordu
 
