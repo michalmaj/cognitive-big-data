@@ -312,7 +312,10 @@ def test_lab08_file_sizes(notebook):
     stroop, fixations = files["labs/lab01/data/stroop.csv"]["bytes"], files["labs/lab07/data/fixations.csv"]["bytes"]
     circle_bytes = files["labs/lab08/data/circle.ndjson"]["bytes"]
     assert (DATA / "circle.ndjson").stat().st_size == circle_bytes
-    sizes = text(notebook, "json-definition")
+    sizes = text(notebook, "record-by-record-reading")
+    assert "Rozmiar pliku mierzy się w **bajtach**" not in text(notebook, "json-definition")
+    assert sizes.index("Rozmiar pliku mierzy się w **bajtach** (B).") < sizes.index("**Ćwiczenie: szacunek.**"), "the sizes come just before the estimate that uses them"
+    assert "W komórce poniżej pętla nie zamienia wierszy" in sizes[: sizes.index("Rozmiar pliku mierzy się w **bajtach**")]
     assert f"od {stroop} B (`stroop.csv` w Lab01) do {thousands(fixations)} B (`fixations.csv` w Lab07)" in sizes
     read_in_labs = [
         files[f"labs/lab0{number}/data/{name}"]["bytes"]
@@ -342,6 +345,13 @@ def test_lab08_json_and_csv_examples_hold_the_same_drawing(notebook):
     assert [len(xs) for xs, _ in drawing["drawing"]] == [3, 3] and "dwiema kreskami po trzy punkty" in definition
     first = list(zip(*drawing["drawing"][0]))
     assert first == [(10, 0), (20, 10), (10, 20)] and "Pierwsza kreska powyżej ma więc punkty (10, 0), (20, 10) i (10, 20)." in definition
+    second = list(zip(*drawing["drawing"][1]))
+    assert second == [(30, 30), (40, 40), (50, 30)]
+    question, answer = definition.split("<details>")
+    assert "**Ćwiczenie: odczyt.** Jakie punkty ma druga kreska tego rysunku?" in question and "(30, 30)" not in question
+    assert "(30, 30), (40, 40) i (50, 30)" in answer and "`[30, 40, 50]`" in answer and "`[30, 40, 30]`" in answer
+    assert "trzy ostatnie wiersze, z numerem kreski 2" in answer
+    assert "### Cały rysunek w jednym zapisie: format JSON" in definition and "dużego pliku" not in definition
 
 
 def test_lab08_file_reading_wording(notebook):
@@ -437,7 +447,15 @@ def test_lab08_function_gives_the_signed_area(circle, part_a, notebook):
     assert products == [0, 100, 0] and sum(products) / 2 == 50 == area([[0, 10, 0], [0, 0, 10]])
     definition = text(notebook, "function-definition")
     assert "| A–B | 0 · 0 − 10 · 0 | 0 |" in definition and "| B–C | 10 · 10 − 0 · 0 | 100 |" in definition and "| C–A | 0 · 0 − 0 · 10 | 0 |" in definition
-    assert area([[0, 0, 10], [0, 10, 0]]) == -50 and "A → C → B, daje −50" in definition
+    assert area([[0, 0, 10], [0, 10, 0]]) == -50 and "−50" not in definition and "Suma wynosi 100, a jej połowa — 50." in definition
+    check = text(notebook, "triangle-check")
+    question, answer = check.split("<details>")
+    assert "**Ćwiczenie: przewidywanie.** Jaki wynik da funkcja dla punktów w kolejności A, C i B?" in question
+    assert "Odpowiedz przed uruchomieniem komórki poniżej" in question and "-50" not in question and "−50" not in question
+    assert check.rstrip().endswith("</details>"), "as in the other exercises, the answer closes the cell"
+    assert "Pierwszy wiersz komórki powinien wypisać `50.0`" in question
+    assert "−50, czyli `-50.0`" in answer and "przeciwny do ruchu wskazówek zegara" in answer
+    assert "Wyniki zgadzają się z rachunkiem w tabeli i z odpowiedzią do ćwiczenia." in text(notebook, "areas-intro")
     assert "def signed_area(stroke):" in text(notebook, "function-definition-code")
     assert "Dla figury, której kreska się nie przecina, wartość bezwzględna wyniku to jej pole" in definition
     assert "w środku pętla przechodzi" not in definition and "oddaje wynik, połowę sumy `total`, w miejsce wywołania" in definition
@@ -712,6 +730,8 @@ def test_lab08_part_c_answers_match_the_data(circle, known, by_country, part_a, 
 def test_lab08_concept_index_names_the_new_method():
     index = cell_by_id(read(LABS / "concepts.ipynb"), "lab08-concepts").source
     assert "próg 300 jako definicja robocza; sortowanie wierszy metodą `sort_values`." in index
+    assert "- [Format JSON](lab08/lab08.ipynb#cell-id=json-definition): obiekt, lista i zagnieżdżenie w JSON; dlaczego rysunek nie pasuje do pliku CSV." in index
+    assert "- [Czytanie rekord po rekordzie](lab08/lab08.ipynb#cell-id=record-by-record-reading): pętla po całym pliku; rozmiar pliku w bajtach, liczba przeczytanych rekordów" in index
 
 
 def run_code_value(expression, namespace):
