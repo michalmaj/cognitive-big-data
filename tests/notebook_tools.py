@@ -22,6 +22,7 @@ LAB04 = LABS / "lab04" / "lab04.ipynb"
 LAB05 = LABS / "lab05" / "lab05.ipynb"
 LAB06 = LABS / "lab06" / "lab06.ipynb"
 LAB07 = LABS / "lab07" / "lab07.ipynb"
+LAB08 = LABS / "lab08" / "lab08.ipynb"
 
 
 def notebooks_in(folder):

@@ -36,6 +36,7 @@ uv run python labs/course_data.py lab08 --check
 
 - Zbiór: The Quick, Draw! Dataset, Google, <https://github.com/googlecreativelab/quickdraw-dataset>. Repozytorium zbioru jest zarchiwizowane (tylko do odczytu); ostatnia zmiana 11 marca 2025 r. (sprawdzone 31 grudnia 2026 r.).
 - Gra: Quick, Draw!, <https://quickdraw.withgoogle.com>.
+- Wielkość zbioru. `README.md` zbioru: „The Quick Draw Dataset is a collection of 50 million drawings across 345 categories”. Wersja uproszczona to 345 plików `.ndjson`, po jednym na kategorię, razem 24 012 946 545 B (24,0 GB); pliki mają od 26 007 236 B do 185 191 250 B. Rozmiary to suma rozmiarów plików podawanych przez magazyn Google Cloud Storage dla katalogu `full/simplified/` (sprawdzone 31 grudnia 2026 r.).
 
 Plik oryginalny leży w magazynie Google Cloud Storage, z którego zbiór udostępnia swoje pliki:
 
@@ -58,7 +59,7 @@ CC BY 4.0 pozwala kopiować, rozpowszechniać i zmieniać materiał w dowolnym c
 - autorstwo (Google, Inc.), źródło i licencja są podane w tym pliku, w opisie wydania danych kursu i w opisie danych w notebooku. Zbiór nie podaje informacji o prawach autorskich (copyright notice), więc nie ma czego zachować;
 - `circle.ndjson` jest plikiem oryginalnym, bez zmian (te same sumy kontrolne co plik w Google Cloud Storage);
 - `examples.ndjson` to wybór 8 rekordów z `circle.ndjson`, w innej kolejności niż w pliku. Same rekordy są skopiowane bez zmian, całe wiersze (sekcja „Wybrane rysunki”);
-- wcześniejsze zmiany, wprowadzone przez autorów zbioru przy przygotowaniu wersji uproszczonej, opisuje sekcja „Wersja uproszczona”;
+- wcześniejsze zmiany, wprowadzone w zbiorze przy przygotowaniu wersji uproszczonej, opisuje sekcja „Wersja uproszczona”;
 - pełny tekst licencji jest w pliku [`LICENSE`](LICENSE). Zgodnie z licencją materiał jest udostępniony w stanie, w jakim jest, bez gwarancji (sekcja 5 licencji).
 
 Kurs nie jest powiązany z Google ani przez Google wspierany. Nazwy „Quick, Draw!” używamy tylko do wskazania źródła danych.
@@ -69,7 +70,7 @@ Kurs nie jest powiązany z Google ani przez Google wspierany. Nazwy „Quick, Dr
 
 > Please keep in mind that while this collection of drawings was individually moderated, it may still contain inappropriate content.
 
-Czyli: rysunki przejrzano, ale mimo to wśród nich mogą być treści niestosowne. Dlatego Lab08 wyświetla tylko 8 rysunków z `examples.ndjson`, obejrzanych przed publikacją, a żadne zadanie nie każe rysować rekordów z `circle.ndjson`. Wszystkie pozostałe rysunki lab analizuje tylko jako liczby.
+Czyli: rysunki przejrzano, ale mimo to wśród nich mogą być treści niestosowne. Dlatego Lab08 pokazuje na wykresie tylko rysunki z `examples.ndjson`, obejrzane przed publikacją, a żadne zadanie nie każe rysować rekordów z `circle.ndjson`. Wszystkie pozostałe rysunki lab analizuje tylko jako liczby.
 
 ## Klucze rekordu
 
@@ -103,7 +104,7 @@ Czego źródła nie podają: jak gra ustalała kraj, na jakich urządzeniach (my
 
 ## Wersja uproszczona
 
-Według `README.md` zbioru (sekcja „Simplified Drawing files”) autorzy zbioru uprościli wektory rysunków, usunęli informacje o czasie i umieścili rysunki w obszarze 256 × 256. Kroki:
+Według `README.md` zbioru (sekcja „Simplified Drawing files”) przy przygotowaniu tej wersji uproszczono wektory rysunków, usunięto informacje o czasie i umieszczono rysunki w obszarze 256 × 256. Kroki:
 
 1. wyrównanie rysunku do lewego górnego rogu, tak by najmniejsze współrzędne wynosiły 0;
 2. równomierne przeskalowanie rysunku, tak by największa współrzędna wynosiła 255;

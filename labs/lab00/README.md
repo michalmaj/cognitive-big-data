@@ -3,7 +3,7 @@
 Ta instrukcja prowadzi od pobrania materiałów do otwarcia pierwszego notebooka w JupyterLab. Nie wymaga wcześniejszego doświadczenia z terminalem ani z programowaniem.
 
 - **Planowany czas:** ok. 25 minut przygotowania komputera, potem ok. 15 minut ćwiczeń w notebooku [`lab00.ipynb`](lab00.ipynb).
-- **Potrzebne:** komputer z Windows albo Linuksem (procesor x86-64), połączenie z internetem (przy pierwszym przygotowaniu komputera, a potem jeszcze raz w Lab06, do pobrania danych), ok. 1 GB wolnego miejsca na dysku.
+- **Potrzebne:** komputer z Windows albo Linuksem (procesor x86-64), połączenie z internetem (przy pierwszym przygotowaniu komputera, a potem jeszcze w Lab06 i Lab08, do pobrania danych), ok. 1 GB wolnego miejsca na dysku.
 - **Kiedy wracać do tej instrukcji:** przy pracy na nowym komputerze lub koncie, po nieobecności na pierwszych zajęciach albo gdy coś przestało działać (sekcja [Typowe problemy](#typowe-problemy)).
 
 Instrukcję czyta się po kolei. Fragmenty różne dla systemów są oznaczone **Windows** i **Linux**: wykonaj tylko te dla swojego systemu.
@@ -255,6 +255,7 @@ Jeśli któryś warunek nie jest spełniony, np. na innym komputerze, na innym k
 | JupyterLab przestał reagować po zamknięciu terminala | Zamknięcie terminala wyłącza JupyterLab | Uruchom JupyterLab ponownie (punkt 9). Niezapisane zmiany mogą przepaść. |
 | Brakuje katalogu `labs` albo plików z danymi, które są w materiałach kursu | Zły katalog albo niepełne rozpakowanie | Sprawdź, czy jesteś w katalogu kursu (punkt 4). W razie potrzeby rozpakuj archiwum ponownie. |
 | W Lab06 brakuje plików z danymi albo ich wczytanie kończy się błędem `FileNotFoundError` | Danych do Lab06 nie ma w materiałach kursu: notebook Lab06 pobiera je za twoją zgodą przy pierwszym uruchomieniu | Ponowne rozpakowanie archiwum nie pomoże. W notebooku [Lab06](../lab06/lab06.ipynb) uruchom komórkę z sekcji „Przygotowanie danych” i postępuj według jej komunikatu. |
+| W Lab08 brakuje pliku `circle.ndjson` albo jego wczytanie kończy się błędem `FileNotFoundError` | Tego dużego pliku nie ma w materiałach kursu: notebook Lab08 pobiera go z wydania danych kursu na GitHubie przy pierwszym uruchomieniu | Ponowne rozpakowanie archiwum nie pomoże. W notebooku [Lab08](../lab08/lab08.ipynb) uruchom komórkę z sekcji „Przygotowanie danych” i postępuj według jej komunikatu. |
 
 Jeśli problem nie znika, skopiuj komunikat z terminala (zaznacz go myszą i skopiuj) i pokaż go osobie prowadzącej zajęcia.
 
@@ -270,5 +271,6 @@ Instrukcję przygotowano na podstawie dokumentacji uv i JupyterLab oraz automaty
 - instalacja uv bez uprawnień administratora działa na kontach studenckich;
 - rozmiar pobierania (ok. 170 MB / 230 MB) i miejsce na dysku (ok. 1 GB): oszacowane z pliku `uv.lock` i zmierzone na innym systemie;
 - sieć uczelni pozwala notebookowi Lab06 pobrać z serwisu Figshare arkusz z danymi (ok. 3,8 MB), także gdy pobiera go jednocześnie cała grupa;
+- sieć uczelni pozwala notebookowi Lab08 pobrać z GitHuba plik z rysunkami (40,4 MB), także gdy pobiera go jednocześnie cała grupa;
 - zachowanie Ctrl+C na Windows (opisane na podstawie kodu źródłowego JupyterLab);
 - pliki w katalogu domowym zostają na komputerze do kolejnych zajęć.
