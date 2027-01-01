@@ -274,6 +274,16 @@ def test_lab08_data_description_agrees_with_dataset_notes(notebook):
     assert "według strony gry uczyła się ona dalej" in description and "the more you play with it, the more it will learn" in notes
 
 
+def test_lab08_research_question_is_about_drawings(notebook):
+    """The unit of analysis is the drawing, not the person, so the question asks about drawings."""
+    wording = "W którą stronę rysowano koło w grze Quick, Draw! i czy odsetek kół narysowanych zgodnie z ruchem wskazówek zegara różni się między krajami przypisanymi do rysunków?"
+    question = text(notebook, "research-question")
+    assert f"\n{wording}\n" in question and "osoby grające" not in question
+    title = text(notebook, "title")
+    assert "sprawdzimy, w którą stronę rysowano koło w internetowej grze Quick, Draw! i czy odsetek kół narysowanych zgodnie z ruchem wskazówek zegara różni się między krajami przypisanymi do rysunków." in title
+    assert "osoby grające" not in title
+
+
 def test_lab08_research_context_cites_the_two_studies(notebook):
     question = text(notebook, "research-question")
     assert "doi:10.1177/0022022197286005" in question and "*Journal of Cross-Cultural Psychology*, 28(6), 730–742" in question
