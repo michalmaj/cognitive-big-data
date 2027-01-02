@@ -42,6 +42,7 @@ CI downloads the files of the course data releases in the integration tests
 of the labs that use them (tests/test_lab08_data.py).
 """
 
+import csv
 import hashlib
 import json
 import re
@@ -999,4 +1000,229 @@ def test_lab07_preparation_stops_without_the_published_files(tmp_path):
     assert result.returncode != 0 and "SHA-256 differs" in result.stderr
     for original in lab07_script().ORIGINALS.values():
         assert original["url"] in result.stderr and original["sha256"] in result.stderr
+    assert not output.exists()
+
+
+LAB09_SCRIPT = ROOT / "scripts" / "prepare_lab09_confidence.py"
+LAB09_DATA = ROOT / "labs" / "lab09" / "data"
+LAB09_COMMON = ["Subj_idx", "Stimulus", "Response", "Confidence"]
+
+
+def lab09_script():
+    """The Lab09 preparation script as a module (scripts/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("prepare_lab09_confidence", LAB09_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def lab09_study(study):
+    script = lab09_script()
+    return pd.read_csv(LAB09_DATA / script.STUDIES[study] / f"{study}.csv")
+
+
+def lab09_metadata():
+    with (LAB09_DATA / "database_information.csv").open(encoding="utf-8", newline="") as file:
+        return list(csv.reader(file))
+
+
+def thousands(number):
+    """A whole number as the notes write it: groups of three digits separated by spaces from 10 000 up."""
+    return f"{number:,}".replace(",", " ") if number >= 10_000 else str(number)
+
+
+def test_lab09_study_files_have_the_bytes_published_on_osf():
+    script = lab09_script()
+    assert sorted(path.name for path in (LAB09_DATA / "studies").iterdir()) == sorted(
+        f"{study}.csv" for study, folder in script.STUDIES.items() if folder == "studies"
+    ), "the folder studies has exactly the six studies of Part A"
+    assert sorted(path.name for path in (LAB09_DATA / "other_studies").iterdir()) == sorted(
+        f"{study}.csv" for study, folder in script.STUDIES.items() if folder == "other_studies"
+    )
+    for study, folder in script.STUDIES.items():
+        content = (LAB09_DATA / folder / f"{study}.csv").read_bytes()
+        _, size, digest = script.ORIGINALS[f"data_{study}.csv"]
+        assert len(content) == size and hashlib.sha256(content).hexdigest() == digest, study
+        assert list(lab09_study(study).columns[:4]) == LAB09_COMMON, study
+
+
+def test_lab09_git_keeps_the_line_endings_of_the_study_files():
+    script = lab09_script()
+    paths = [f"labs/lab09/data/{folder}/{study}.csv" for study, folder in script.STUDIES.items()]
+    result = subprocess.run(["git", "check-attr", "text", "--", *paths], cwd=ROOT, capture_output=True, text=True, check=True)
+    assert result.stdout.splitlines() == [f"{path}: text: unset" for path in paths]
+    readme = subprocess.run(
+        ["git", "check-attr", "text", "--", "labs/lab09/data/readme/readme_Hu_2017.txt"], cwd=ROOT, capture_output=True, text=True, check=True
+    )
+    assert readme.stdout.strip().endswith("text: auto"), "the prepared text files get LF line endings like the rest of the course"
+
+
+def test_lab09_readme_files_are_utf8_text_of_the_originals():
+    script = lab09_script()
+    assert sorted(path.name for path in (LAB09_DATA / "readme").iterdir()) == sorted(f"readme_{study}.txt" for study in script.STUDIES)
+    texts = {study: (LAB09_DATA / "readme" / f"readme_{study}.txt").read_bytes() for study in script.STUDIES}
+    for study, content in texts.items():
+        assert b"\r" not in content, study
+        assert content.decode("utf-8").count("\n") > 10, study
+    # One sentence with characters outside ASCII for each encoding: read in the wrong encoding, they would differ.
+    assert "(“old”)" in texts["Hu_2017"].decode("utf-8")
+    assert "Jérôme Sackur" in texts["Schmidt_2019_memory"].decode("utf-8")
+    assert "Jérôme Sackur" in texts["Schmidt_2019_perception"].decode("utf-8")
+    assert "Céline Souchay" in texts["Mazancieux_2018"].decode("utf-8")
+    assert "Laurène Vuillaume" in texts["Faivre_2018_bioRxiv"].decode("utf-8")
+    assert "These were discarded in our analyses." in texts["Palser_2018"].decode("utf-8")
+
+
+def test_lab09_metadata_table_has_the_columns_of_the_sheet():
+    script = lab09_script()
+    rows = lab09_metadata()
+    assert rows[0] == script.METADATA_COLUMNS
+    assert len(rows) == 181 and {len(row) for row in rows} == {16}
+    names = [row[1] for row in rows[1:]]
+    assert len(set(names)) == 180 and set(script.STUDIES) <= set(names)
+    categories = [row[0] for row in rows[1:]]
+    assert categories.count("Perception") == 112 and categories.count("Perception ") == 7
+    assert categories.count("Cognitive") == 16 and categories.count("Cognition") == 1
+    assert (LAB09_DATA / "database_information.csv").read_bytes().count(b"\r") == 0
+
+
+def test_lab09_manifest_and_licence():
+    script = lab09_script()
+    lab09 = [entry for entry in entries() if entry["lab"] == "lab09"]
+    expected = [f"labs/lab09/data/{folder}/{study}.csv" for study, folder in script.STUDIES.items()]
+    expected += [f"labs/lab09/data/readme/readme_{study}.txt" for study in script.STUDIES]
+    expected += ["labs/lab09/data/database_information.csv"]
+    assert sorted(entry["path"] for entry in lab09) == sorted(expected)
+    for entry in lab09:
+        assert (entry["location"], entry["license"], entry["source"]) == ("repository", "CC0-1.0", "https://osf.io/s46pr/")
+        assert entry["prepared_from"] is None and entry["prepared_by"] == f"scripts/{LAB09_SCRIPT.name}"
+    assert (LAB09_DATA / "LICENSE").read_text(encoding="utf-8").startswith("Creative Commons Legal Code\n\nCC0 1.0 Universal")
+
+
+def test_lab09_notes_match_the_data_and_the_script():
+    script = lab09_script()
+    notes = (LAB09_DATA / "DATASET.md").read_text(encoding="utf-8")
+    for name, (url, size, digest) in script.ORIGINALS.items():
+        assert f"| `{name}` | <{url}> | {thousands(size)} B | `{digest}` |" in notes, name
+    name, url, size, digest = script.METADATA
+    assert f"| `{name}` | <{url}> | {thousands(size)} B | `{digest}` |" in notes
+    for study, folder in script.STUDIES.items():
+        table = lab09_study(study)
+        others = ", ".join(f"`{column}`" for column in table.columns[4:])
+        assert f"| {study} | `{folder}` | {thousands(len(table))} | {table['Subj_idx'].nunique()} | {others} |" in notes, study
+    for study in ["Faivre_2018_bioRxiv", "Hu_2017", "Kantner_2012_E1", "Kvam_2016", "Schmidt_2019_memory", "Schmidt_2019_perception", "Mazancieux_2018"]:
+        assert lab09_study(study)[["Stimulus", "Response", "Confidence"]].notna().all().all(), study
+    palser = lab09_study("Palser_2018")
+    assert palser["Response"].isna().sum() == 64 and palser["Confidence"].isna().sum() == 107
+    assert palser.loc[palser["Response"].isna(), "Confidence"].isna().all()
+    assert "Palser_2018: 64 próby bez odpowiedzi i 107 prób bez oceny pewności. Każda próba bez odpowiedzi nie ma też oceny pewności." in notes
+    above = palser[palser["Confidence"] > 99]
+    assert (len(above), above["Subj_idx"].nunique(), palser["Confidence"].max()) == (32, 16, 109)
+    assert "32 oceny pewności większe niż 99, u 16 osób; największa wynosi 109." in notes
+    gherman = lab09_study("Gherman_2018")
+    assert (gherman["Response"].isna().sum(), gherman["Confidence"].isna().sum()) == (187, 370)
+    assert "Gherman_2018: 187 prób bez odpowiedzi i 370 prób bez oceny pewności." in notes
+    assert sorted(gherman.loc[gherman["Excluded_subj"] == 1, "Subj_idx"].unique()) == [2, 16, 18, 22, 26, 27]
+    rouault = lab09_study("Rouault_2020")
+    assert rouault["Response"].isna().sum() == 87 and (rouault["Response"].isna() == rouault["Confidence"].isna()).all()
+    assert "Rouault_2020: 87 prób bez odpowiedzi i bez oceny pewności, w tych samych wierszach." in notes
+    code = rouault[rouault["Confidence"] == 999]
+    assert (len(code), code["Subj_idx"].nunique(), code["RT_conf"].max() <= 0) == (19, 12, True)
+    assert "wartość 999 w kolumnie `Confidence` w 19 wierszach, u 12 osób." in notes
+    mazancieux = lab09_study("Mazancieux_2018")
+    assert sorted(mazancieux["Confidence"].unique()) == list(range(11))
+    names = [row[1] for row in lab09_metadata()[1:]]
+    prefixed = [name for name in names if name.startswith("data_")]
+    assert len(prefixed) == 4 and "data_Rahnev_2021" in prefixed
+    assert f"W {len(names) - len(prefixed)} wierszach jest to nazwa pliku badania bez przedrostka `data_`" in notes
+    assert "112 wartości `Perception` i 7 wartości `Perception ` ze spacją na końcu" in notes
+    assert f"uv run --locked --with openpyxl==3.1.5 python scripts/{LAB09_SCRIPT.name} --source ŚCIEŻKA --metadata ŚCIEŻKA/Database_Information.xlsx" in notes
+    assert f"uv run --locked python scripts/{LAB09_SCRIPT.name} --help" in notes
+    assert "openpyxl==3.1.5" in LAB09_SCRIPT.read_text(encoding="utf-8")
+
+
+def test_lab09_readme_text_changes_only_the_encoding_and_the_line_endings():
+    script = lab09_script()
+    text = "Stimulus (“old”)\r\nCéline\nend\r\n"
+    assert script.readme_text(text.encode("utf-8"), "utf-8") == "Stimulus (“old”)\nCéline\nend\n".encode("utf-8")
+    assert script.readme_text("(“old”)\r\n".encode("gbk"), "gbk") == "(“old”)\n".encode("utf-8")
+    assert script.readme_text("Jérôme\r\n".encode("cp1252"), "cp1252") == "Jérôme\n".encode("utf-8")
+    with pytest.raises(ValueError, match="line ending other than CRLF or LF"):
+        script.readme_text(b"old\rnew\n", "utf-8")
+
+
+def lab09_sheet():
+    script = lab09_script()
+    row = ["Perception ", "Kvam_2016", "Kvam, P. D., & Pleskac, T. J.", "Cognition", 2016, None] + ["x"] * 10
+    return [tuple(script.METADATA_COLUMNS), tuple(row)]
+
+
+def test_lab09_metadata_csv_keeps_the_values_of_the_sheet():
+    script = lab09_script()
+    written = script.metadata_csv(lab09_sheet()).decode("utf-8")
+    assert written == ",".join(script.METADATA_COLUMNS) + "\n" + 'Perception ,Kvam_2016,"Kvam, P. D., & Pleskac, T. J.",Cognition,2016,' + ",x" * 10 + "\n"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda rows: [rows[0][:-1] + ("Comments",)] + rows[1:], "unexpected columns"),
+        (lambda rows: rows + [rows[1][:-1]], "a row has 15 cells, not 16"),
+        (lambda rows: rows + [rows[1][:4] + (2016.5,) + rows[1][5:]], "unexpected value 2016.5"),
+        (lambda rows: rows + [rows[1][:4] + (True,) + rows[1][5:]], "unexpected value True"),
+    ],
+)
+def test_lab09_metadata_csv_stops_at_unexpected_cells(change, message):
+    script = lab09_script()
+    with pytest.raises(ValueError, match=message):
+        script.metadata_csv(change(lab09_sheet()))
+
+
+def test_lab09_preparation_copies_the_study_files_and_converts_the_readme_files():
+    script = lab09_script()
+    # The encodings found in the original readme files, stated here independently of the script.
+    encodings = {study: "utf-8" for study in script.STUDIES}
+    encodings |= {"Hu_2017": "gbk", "Schmidt_2019_memory": "cp1252", "Schmidt_2019_perception": "cp1252", "Mazancieux_2018": "cp1252"}
+    originals = {}
+    for study in script.STUDIES:
+        originals[f"data_{study}.csv"] = f"Subj_idx,Stimulus\r\n1,{study}\r\n".encode("utf-8")
+        special = "(“old”)" if study == "Hu_2017" else "Jérôme"
+        originals[f"readme_{study}.txt"] = f"{study} {special}\r\nend\n".encode(encodings[study])
+    files = script.prepare(originals, lab09_sheet())
+    assert len(files) == 21
+    for study, folder in script.STUDIES.items():
+        assert files[f"{folder}/{study}.csv"] == originals[f"data_{study}.csv"], "the bytes of a study file do not change"
+        special = "(“old”)" if study == "Hu_2017" else "Jérôme"
+        assert files[f"readme/readme_{study}.txt"] == f"{study} {special}\nend\n".encode("utf-8"), study
+    assert files["database_information.csv"] == script.metadata_csv(lab09_sheet())
+
+
+def test_lab09_preparation_stops_without_the_published_files(tmp_path):
+    output = tmp_path / "data"
+    source = tmp_path / "source"
+    source.mkdir()
+    metadata = tmp_path / "Database_Information.xlsx"
+    missing = subprocess.run(
+        [sys.executable, str(LAB09_SCRIPT), "--source", str(source), "--metadata", str(metadata), "--output", str(output)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert missing.returncode != 0 and "data_Faivre_2018_bioRxiv.csv: file not found" in missing.stderr
+    script = lab09_script()
+    for name in script.ORIGINALS:
+        (source / name).write_bytes(b"not the file")
+    metadata.write_bytes(b"not the file")
+    result = subprocess.run(
+        [sys.executable, str(LAB09_SCRIPT), "--source", str(source), "--metadata", str(metadata), "--output", str(output)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode != 0 and "SHA-256 differs" in result.stderr
+    for url, _, digest in script.ORIGINALS.values():
+        assert url in result.stderr and digest in result.stderr
+    assert script.METADATA[1] in result.stderr and script.METADATA[3] in result.stderr
     assert not output.exists()

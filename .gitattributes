@@ -2,3 +2,8 @@
 # operating system, so notebooks, scripts and the lockfile look the same on
 # Windows, Linux and macOS.
 * text=auto eol=lf
+
+# Lab09 keeps the Confidence Database data files with the same bytes as on OSF
+# (CRLF or CR line endings), so that their SHA-256 matches the published files.
+labs/lab09/data/studies/*.csv -text
+labs/lab09/data/other_studies/*.csv -text
